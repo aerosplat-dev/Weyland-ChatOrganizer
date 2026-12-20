@@ -20,8 +20,11 @@ test('linksOf reads only the link fields', () => {
         { mes: 'yo', extra: { bookmark_link: 'Checkpoint #1' } },
         { mes: 'no extra' },
     ];
-    assert.deepEqual(linksOf(lines), { worldInfo: 'B', mainChat: 'P', children: [{ name: 'Branch #1', kind: 'branch' }, { name: 'Checkpoint #1', kind: 'checkpoint' }] });
-    assert.deepEqual(linksOf([{}]), { worldInfo: null, mainChat: null, children: [] });
+    assert.deepEqual(linksOf(lines), { worldInfo: 'B', mainChat: 'P', children: [{ name: 'Branch #1', kind: 'branch' }, { name: 'Checkpoint #1', kind: 'checkpoint' }], snapshotName: null, restoring: false });
+    assert.deepEqual(linksOf([{}]), { worldInfo: null, mainChat: null, children: [], snapshotName: null, restoring: false });
+    const marked = linksOf([{ chat_metadata: { world_info: 'B', weyland_chatorganizer_book: { name: 'B', data: {} }, weyland_chatorganizer_restore: { book: 'copy' } } }]);
+    assert.equal(marked.snapshotName, 'B');
+    assert.equal(marked.restoring, true);
 });
 
 test('applyHeaderChanges allows only the named keys and keeps the rest of the header', () => {

@@ -139,7 +139,7 @@ function setup({
 
 test('restoreSnapshot reads, checks the folder, imports, and finds the new file', async () => {
     const { calls, deps } = setup();
-    assert.deepEqual(await restoreSnapshot(deps), { status: 'restored', fileName: 'Bap - 2 imported.jsonl' });
+    assert.deepEqual(await restoreSnapshot(deps), { status: 'restored', fileName: 'Bap - 2 imported.jsonl', book: null });
     assert.deepEqual(calls.map((call) => call[0]), ['fetchBackup', 'listChatFiles', 'ensureChatFolder', 'headers', 'fetch', 'listChatFiles']);
     assert.deepEqual(calls[3][1], { omitContentType: true });
     const [, url, init] = calls[4];
@@ -153,12 +153,12 @@ test('restoreSnapshot reads, checks the folder, imports, and finds the new file'
 });
 
 test('restoreSnapshot leaves the file name unknown unless exactly one file appeared', async () => {
-    assert.deepEqual(await restoreSnapshot(setup({ after: ['Bap - 1.jsonl'] }).deps), { status: 'restored', fileName: null });
+    assert.deepEqual(await restoreSnapshot(setup({ after: ['Bap - 1.jsonl'] }).deps), { status: 'restored', fileName: null, book: null });
     assert.deepEqual(
         await restoreSnapshot(setup({ after: ['Bap - 1.jsonl', 'Bap - 2.jsonl', 'Bap - 3.jsonl'] }).deps),
-        { status: 'restored', fileName: null },
+        { status: 'restored', fileName: null, book: null },
     );
-    assert.deepEqual(await restoreSnapshot(setup({ after: new Error('list failed') }).deps), { status: 'restored', fileName: null });
+    assert.deepEqual(await restoreSnapshot(setup({ after: new Error('list failed') }).deps), { status: 'restored', fileName: null, book: null });
 });
 
 test('restoreSnapshot reports rejected and failed imports', async () => {
