@@ -1194,7 +1194,7 @@ async function editorDeleteBook(book, button) {
             return;
         }
         const owner = ownerOf(links(), book);
-        const others = users.filter((u) => u !== owner);
+        const others = users.filter((u) => u.avatar !== owner.avatar || u.file !== owner.file);
         const content = el('div', { className: 'wco-dialog' },
             el('div', { text: `${t('This book holds the memories of')} ${owner.file}${others.length ? ` ${t('and')} ${others.length} ${t(others.length === 1 ? 'branch or checkpoint' : 'branches or checkpoints')}` : ''}.` }));
         const result = await new context.Popup(content, context.POPUP_TYPE.TEXT, '', {
