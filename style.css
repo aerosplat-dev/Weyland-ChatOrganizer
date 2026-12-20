@@ -435,12 +435,14 @@ body.streamlined-ui .wco-dl { display: none; }   /* Streamlined already puts cor
 .wco-when.wco-mirror { color: var(--wco-mirror); }
 .wco-when.wco-same { visibility: hidden; }
 .wco-what { color: var(--SmartThemeEmColor); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.wco-or { margin-right: 4px; font-weight: 600; color: var(--wco-or); }
+.wco-orline { font-weight: 600; letter-spacing: 0.04em; color: var(--wco-or); }
 .wco-plain { grid-column: 1 / -1; color: var(--SmartThemeEmColor); }
 @container (max-width: 430px) {
   .wco-starts { grid-template-columns: 1fr; gap: 0; }
   .wco-when { margin-top: 3px; }
   .wco-when.wco-same { display: none; }
+  .wco-orgap { display: none; }
+  .wco-orline { margin-top: 3px; }
 }
 
 /* ---- timeline ---- */

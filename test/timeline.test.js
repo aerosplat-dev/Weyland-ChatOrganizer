@@ -4,7 +4,7 @@ import { test } from 'node:test';
 
 import { academicMonth, greetingsOf, isCustomScenario, lastDate, MONTH_NAMES, parseGreetingHeader } from '../lib/cards.js';
 import { applyFirstRun, assistantLockTarget, getSettings, LEGACY_SETTINGS_KEY, SETTINGS_KEY } from '../lib/settings.js';
-import { buildTimeline, newTimelineEntries } from '../lib/timeline/build.js';
+import { buildTimeline, listRows, newTimelineEntries } from '../lib/timeline/build.js';
 import { buildDocEntries, readDocEntry } from '../lib/timeline/doc.js';
 import { resolveTitle } from '../lib/timeline/match.js';
 import { isLightTheme } from '../lib/ui/theme.js';
@@ -194,19 +194,25 @@ test('isLightTheme compares text against the blended surface', () => {
     assert.equal(isLightTheme('rgb(0 0 0)', 'rgb(255 255 255 / 1)'), true);
 });
 
-test('the list marks every alternative with "or": OR pairs and both options of every switch group', () => {
+test('the list puts a single OR line between alternatives: OR pairs and switch groups alike', () => {
     const model = buildTimeline({ characters: syntheticCharacters(), bundled, docEntries, startingYearOf });
     const avatarOf = (name) => bundled.entries.find((e) => e.character === name).avatar;
-    const orCount = (name) => (model.perCharacter.get(avatarOf(name)) ?? []).filter((s) => s.or).length;
-    const alternatives = new Set([
-        ...Object.values(bundled.relations.orPairs).flat(),
-        ...bundled.relations.switchGroups.flatMap((g) => g.entries),
-    ]);
-    assert.equal(alternatives.size, 10);
-    assert.equal(orCount('Rosa'), 2, 'different-day alternatives (OR pair)');
-    assert.equal(orCount('Eve'), 2);
-    assert.equal(orCount('Belle'), 4, 'same-day alternatives: both options of both switch groups');
-    assert.equal(orCount('Lurkle'), 2);
-    const total = [...model.perCharacter.values()].flat().filter((s) => s.or).length;
-    assert.equal(total, alternatives.size, 'only alternatives carry "or"');
+    const rows = (name) => listRows(model.perCharacter.get(avatarOf(name)) ?? []);
+    const shape = (name) => rows(name).map((r) => (r.kind === 'or' ? 'OR' : 'start')).join(' ');
+    assert.equal(shape('Rosa'), 'start OR start', 'different-day alternatives (OR pair)');
+    assert.equal(shape('Eve'), 'start OR start');
+    assert.equal(shape('Lurkle'), 'start OR start', 'same-day alternatives (switch group)');
+    assert.equal(shape('Belle').split(' ').filter((x) => x === 'OR').length, 2, 'one OR per switch group');
+    for (const r of rows('Belle')) if (r.kind === 'or') assert.ok(r.between.length === 2);
+    const total = [...model.perCharacter.values()].map((starts) => listRows(starts).filter((r) => r.kind === 'or').length).reduce((a, b) => a + b, 0);
+    assert.equal(total, 5, 'two OR pairs and three switch groups');
+    assert.equal(rows('Ava').filter((r) => r.kind === 'or').length, 0);
+});
+
+test('listRows: an OR goes before a later member of the same group, never before the first', () => {
+    const a = { alt: 'g1', summary: 'a' };
+    const b = { alt: null, summary: 'b' };
+    const c = { alt: 'g1', summary: 'c' };
+    assert.deepEqual(listRows([a, b, c]).map((r) => r.kind), ['start', 'start', 'or', 'start']);
+    assert.deepEqual(listRows([b]).map((r) => r.kind), ['start']);
 });
