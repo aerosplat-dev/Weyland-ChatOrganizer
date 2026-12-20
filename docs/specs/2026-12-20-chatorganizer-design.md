@@ -506,7 +506,7 @@ A map of **character** chats to their attached LTM book, so delete and rename fl
   - Until then the restored chat is not counted as a user of the original book.
   - The restore result row says "Its memory book will be restored when you open it." The builder may find a way to do it at restore time without `/api/chats/save`. Acceptable either way.
 - **Old backups, no snapshot:**
-  - **Book still exists, or the registry knows its rename:** at restore time, offer to attach a copy. Warn that it may contain memories from after the backup. The copy is made on first open.
+  - **Book still exists, or the registry knows its rename:** at restore time, offer to attach a copy. Warn that it may contain memories from after the backup. The copy is taken at restore time and carried in the uploaded header like a snapshot; first open makes the book from it. Escape or Cancel cancels the restore.
   - **Book gone:** restore without memories and say so. The link is removed on first open.
   - **Player declines the copy:** the same as book gone (my call): no book, never the shared original. Recorded as `book: "none"` in the restore mark.
 

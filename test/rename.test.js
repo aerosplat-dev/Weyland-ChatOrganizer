@@ -230,16 +230,13 @@ test('a book that changed after it was copied is kept, and the chats stay on the
     assert.equal(world.calls.filter((c) => c[0] === 'setChatKeys').length, 3);
 });
 
-test('the rename toggle goes by the book name: its own, or a restored copy\'s numbered one, never a hand-attached book', () => {
+test('the rename toggle goes by the book name: only the chat\'s own automatic one', () => {
     const own = autoBookName(ROOT);
     const on = (book) => describeRename(ROOT, { worldInfo: book, mainChat: null, children: [] }, [], () => true).ownBook;
     assert.equal(on(own), true);
-    assert.equal(on(`${own}_2`), true, 'a restored copy');
     assert.equal(on('WCO Cairo spare'), false, 'a book picked by hand, even if the cache calls it managed');
-    assert.equal(on(`${own}_1`), false);
-    assert.equal(on('Chat_Book_Other_2'), false);
-    const long = 'L'.repeat(80);
-    assert.equal(isOwnBookName(long, `${autoBookName(long).substring(0, 61)}_12`), true, 'the number replaces the end of a 64-character name');
+    assert.equal(on(`${own}_2`), false, 'a numbered name can be another chat\'s automatic book');
+    assert.equal(isOwnBookName('Adventure', autoBookName('Adventure 2')), false);
 });
 
 test('the file writer never writes a chat that was opened, and tells empty from unreadable', async () => {

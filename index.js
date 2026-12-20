@@ -493,6 +493,30 @@ const chatFiles = createChatFileWriter({
 });
 /** What each book copy contained when it was taken, to check before the old book is deleted. */
 const copyHashes = new Map();
+
+/** Book names are file names: on Windows and macOS a name differing only in case is the same file. */
+function bookNameTaken(name) {
+    const lower = name.toLowerCase();
+    return world_names.some((n) => n.toLowerCase() === lower);
+}
+
+/**
+ * Points the open chat at a book (or none) and confirms the change reached the file; core's metadata
+ * save swallows failures. If it didn't, the chat goes back to its previous book and this throws.
+ */
+async function setOpenBookConfirmed(avatar, file, book) {
+    const previous = openChatLinks(getContext).worldInfo;
+    await setOpenChatBook(getContext, book);
+    let saved = false;
+    try {
+        saved = (await chatFiles.readLinks(avatar, file)).worldInfo === book;
+    } catch { /* unknown counts as failed */ }
+    if (saved) return;
+    try {
+        await setOpenChatBook(getContext, previous);
+    } catch { /* still back in memory */ }
+    throw new Error('The chat\'s memory book change could not be confirmed.');
+}
 let renaming = false;
 
 /** Whether this character chat is the one open right now. */
@@ -543,7 +567,7 @@ function renameIO(avatar) {
         },
         bookExists: async (name) => {
             await getContext().updateWorldInfoList();
-            return world_names.includes(name);
+            return bookNameTaken(name);
         },
         copyBook: async (from, to) => {
             const context = getContext();
@@ -575,9 +599,7 @@ function renameIO(avatar) {
         setChatKeys: async (file, changes) => {
             if (isOpenChat(avatar, file)) {
                 if ('main_chat' in changes) throw new Error('open');
-                await setOpenChatBook(getContext, changes.world_info ?? null);
-                // Core's metadata save swallows failures: confirm it reached the file.
-                if ((await chatFiles.readLinks(avatar, file)).worldInfo !== (changes.world_info ?? null)) throw new Error('verify');
+                await setOpenBookConfirmed(avatar, file, changes.world_info ?? null);
             } else {
                 await chatFiles.setHeaderKeys(avatar, file, changes);
             }
@@ -606,12 +628,16 @@ function renameIO(avatar) {
             }
             if (moved) getContext().saveSettingsDebounced();
         },
-        bookkeeping: (oldBook, newBook) => {
-            // Mirror core's World Info rename: the global selection and character lore lists follow the name.
+        bookkeeping: (oldBook, newBook, chats = [], { oldKept = false } = {}) => {
+            // Mirror core's World Info rename: the global selection and character lore lists follow the name
+            // (keeping the old one too when it stays).
             if (selected_world_info.includes(oldBook) && !selected_world_info.includes(newBook)) selected_world_info.push(newBook);
             for (const lore of world_info.charLore ?? []) {
-                if (Array.isArray(lore.extraBooks) && lore.extraBooks.includes(oldBook)) lore.extraBooks = [...lore.extraBooks.filter((b) => b !== oldBook), newBook];
+                if (Array.isArray(lore.extraBooks) && lore.extraBooks.includes(oldBook) && !lore.extraBooks.includes(newBook)) {
+                    lore.extraBooks = oldKept ? [...lore.extraBooks, newBook] : [...lore.extraBooks.filter((b) => b !== oldBook), newBook];
+                }
             }
+            recordMove(oldBook, newBook, avatar, chats); // before the old book is deleted
             getContext().saveSettingsDebounced();
         },
     };
@@ -655,6 +681,10 @@ async function renameCharacterChat(avatar, file) {
     let attempted = false;
     try {
         renaming = true;
+        if (editorBusy) {
+            toastr.info(t('A memory book is being changed. Try again in a moment.'), MODULE_NAME);
+            return;
+        }
         // is_send_press is core's own live flag, the one /continue and /trigger wait on.
         if (isOpenChat(avatar, file) && (is_send_press || ltmIsWriting())) {
             toastr.warning(t('Wait until the reply or the memory being written is finished, then rename.'), MODULE_NAME);
@@ -678,7 +708,6 @@ async function renameCharacterChat(avatar, file) {
         attempted = true;
         const report = await renameChatWithBook({ file, newName: answer.newName, renameBook: answer.renameBook, links, related, unreadable, io });
         reportRename(report);
-        if (report.book.status === 'renamed') recordMove(report.book.from, report.book.to);
         // The files changed under the links cache: re-read this character's chats in the background.
         void rescanCharacter(avatar).then(() => reconcileOpenChat({ dialogs: false })).catch(() => {});
     } catch {
@@ -750,6 +779,10 @@ async function deleteListedChat(chat) {
     }
     const characterId = findCharacterId(chat.key);
     if (characterId < 0) return;
+    if (renaming || editorBusy) {
+        toastr.info(t('A memory book is being changed. Try again in a moment.'), MODULE_NAME);
+        return;
+    }
     // The book and everyone who uses it, read from the files rather than the cache (design §12).
     let offer = null;
     try {
@@ -759,7 +792,7 @@ async function deleteListedChat(chat) {
             const { users, unreadable } = await bookUsers(entry.book, [chat.key]);
             if (!unreadable.length) {
                 const others = users.filter((u) => u.avatar !== chat.key || u.file !== chat.file).map((u) => ({ avatar: u.avatar, file: u.file }));
-                offer = { book: entry.book, others, byDefault: !others.length && isOwnBookName(chat.file, entry.book) };
+                offer = { book: entry.book, others, byDefault: !others.length && isOwnBookName(chat.file, entry.book) && Boolean(settings.linksScan?.completedAt) };
             }
         }
     } catch { /* no book offer: the chat is still deletable */ }
@@ -827,26 +860,34 @@ function updateLinksStatus() {
 }
 
 /**
- * Books we moved, old name → new. A device that still had a chat open writes the old name back on its
- * next save; opening that chat then follows the move instead of reporting the book missing. Restores of
- * old backups use it too ("the registry knows its rename", design §11).
+ * Books we moved: old name → { to, chats }. A device that still had one of those chats open writes the old
+ * name back on its next save; opening that chat then follows the move instead of reporting the book
+ * missing. Only the chats that were moved follow, so a later chat that reuses the old name never picks up
+ * another chat's book. Restores of old backups use it too ("the registry knows its rename", design §11).
  */
-function recordMove(from, to) {
+function recordMove(from, to, avatar, files) {
     if (!settings.movedBooks || typeof settings.movedBooks !== 'object') settings.movedBooks = {};
     delete settings.movedBooks[from];
-    settings.movedBooks[from] = to;
+    settings.movedBooks[from] = { to, chats: files.map((f) => `${avatar}/${f}`) };
     const keys = Object.keys(settings.movedBooks);
     for (const key of keys.slice(0, Math.max(0, keys.length - MOVES_KEPT))) delete settings.movedBooks[key];
     getContext().saveSettingsDebounced();
 }
 
-/** Where a moved book lives now, if it still exists. */
-function followMoves(name) {
+/**
+ * Where a moved book lives now, if it still exists.
+ * @param {string} name
+ * @param {string|null} chatKey "avatar/file": follow only moves that took this chat along; null: any
+ */
+function followMoves(name, chatKey) {
     const moves = settings.movedBooks ?? {};
     const seen = new Set([name]);
     let current = name;
-    while (moves[current] && !seen.has(moves[current])) {
-        current = moves[current];
+    for (;;) {
+        const move = moves[current];
+        if (!move || typeof move !== 'object' || typeof move.to !== 'string' || seen.has(move.to)) break;
+        if (chatKey !== null && !(Array.isArray(move.chats) && move.chats.includes(chatKey))) break;
+        current = move.to;
         seen.add(current);
     }
     return current !== name && world_names.includes(current) ? current : null;
@@ -936,8 +977,10 @@ async function scanAllLinks({ force = false } = {}) {
         scanningLinks = true;
         const stale = !settings.linksScan || typeof settings.linksScan !== 'object' || settings.linksScan.version !== LINKS_VERSION;
         if (force || stale) {
+            // Rescan every character, keeping what's known meanwhile so nothing is unprotected until it's
+            // reached. Entries from before the memory flag were all memory books.
+            for (const chats of Object.values(links())) for (const entry of Object.values(chats ?? {})) if (entry && !('memory' in entry)) entry.memory = true;
             settings.linksScan = { done: [], completedAt: 0, version: LINKS_VERSION };
-            settings.links = {};
         }
         if (settings.linksScan.completedAt) return true;
         const response = await fetchImpl('/api/chats/recent', { method: 'POST', headers: getRequestHeaders(), body: '{}' });
@@ -1001,7 +1044,7 @@ async function reconcileOpenChat({ dialogs = true } = {}) {
             const snapshotName = snapshot?.name ?? null;
             if (!world_names.includes(book)) {
                 if (!isMemoryBook({ file: open.file, worldInfo: book, chain, managed, snapshotName })) return;
-                const moved = followMoves(book);
+                const moved = followMoves(book, `${open.avatar}/${open.file}`);
                 if (moved) {
                     await setOpenChatBook(getContext, moved); // a stale save brought back the old name
                     const movedData = await context.loadWorldInfo(moved);
@@ -1046,11 +1089,11 @@ function onWorldInfoUpdated(name, data) {
 
 /** A free book name: the automatic one, or with a number if a book already has it. */
 function freeBookName(base) {
-    if (!world_names.includes(base)) return base;
+    if (!bookNameTaken(base)) return base;
     for (let n = 2; n < 100; n++) {
         const suffix = `_${n}`;
         const name = base.substring(0, 64 - suffix.length) + suffix;
-        if (!world_names.includes(name)) return name;
+        if (!bookNameTaken(name)) return name;
     }
     throw new Error('No free book name');
 }
@@ -1063,7 +1106,9 @@ async function completeRestore(open, mark, snapshot) {
         restoringChats.add(key);
         const context = getContext();
         await context.updateWorldInfoList();
-        const data = mark.book === 'copy' && snapshot?.data && typeof snapshot.data === 'object' ? snapshot.data : null;
+        let data = mark.book === 'copy' && snapshot?.data && typeof snapshot.data === 'object' ? snapshot.data : null;
+        // Marks from an earlier build of this branch name the source book instead of carrying a copy.
+        if (!data && mark.book === 'copy-current' && typeof mark.source === 'string' && world_names.includes(mark.source)) data = await context.loadWorldInfo(mark.source);
         let book = null;
         let newSnapshot = null;
         if (data) {
@@ -1097,7 +1142,7 @@ async function chooseRestoreBook(info) {
     const context = getContext();
     await context.updateWorldInfoList();
     let current = info.worldInfo;
-    if (current && !world_names.includes(current)) current = followMoves(current) ?? current;
+    if (current && !world_names.includes(current)) current = followMoves(current, null) ?? current;
     const memory = Boolean(info.worldInfo && (info.worldInfo.startsWith('Chat_Book_') || isMemoryUse(links(), current) || await bookHasLtm(current)));
     const plan = planRestoreBook({ worldInfo: current, snapshot: info.snapshot }, { bookExists: (name) => world_names.includes(name), isMemoryBook: () => memory });
     if (!plan.ask) return plan.book ? { book: plan.book } : null;
@@ -1132,7 +1177,7 @@ async function missingBookDialog(open, book, snapshot) {
     if (![2, 3, 4].includes(Number(result)) || !stillOn(open, book)) return;
     try {
         await context.updateWorldInfoList();
-        if (world_names.includes(book)) return; // it came back meanwhile
+        if (world_names.includes(book) || !stillOn(open, book)) return; // it came back, or the chat changed, meanwhile
         if (result === 2 && hasCopy) {
             await context.saveWorldInfo(book, structuredClone(snapshot.data), true);
             await context.updateWorldInfoList();
@@ -1175,10 +1220,7 @@ async function chooseBookDialog() {
 async function detachChat(avatar, file, book) {
     if (isOpenChat(avatar, file)) {
         if (openChatBookState(getContext).restore) return;
-        if (openChatLinks(getContext).worldInfo === book) {
-            await setOpenChatBook(getContext, null);
-            if ((await chatFiles.readLinks(avatar, file)).worldInfo !== null) throw new Error('verify');
-        }
+        if (openChatLinks(getContext).worldInfo === book) await setOpenBookConfirmed(avatar, file, null);
     } else {
         let current = null;
         try {
@@ -1273,7 +1315,7 @@ async function offerBookDeletes() {
         const customInputs = entries.map((e) => ({
             id: e.id,
             type: 'checkbox',
-            defaultState: !e.users.length && e.chats.some((c) => isOwnBookName(c, e.book)),
+            defaultState: !e.users.length && e.chats.some((c) => isOwnBookName(c, e.book)) && Boolean(settings.linksScan?.completedAt),
             label: `${e.book} (${e.chats.join(', ')})${e.users.length ? ` · ${e.users.length} ${t(e.users.length === 1 ? 'other chat uses it and would lose it' : 'other chats use it and would lose it')}` : ''}`,
         }));
         const popup = new context.Popup(content, context.POPUP_TYPE.CONFIRM, '', { customInputs, okButton: t('Delete selected'), cancelButton: t('Keep them') });
@@ -1326,6 +1368,10 @@ async function editorDeleteBook(book, button) {
     if (editorBusy) return;
     try {
         editorBusy = true;
+        if (renaming) {
+            toastr.info(t('A chat is being renamed. Try again in a moment.'), MODULE_NAME);
+            return;
+        }
         const context = getContext();
         const { users, unreadable } = await bookUsers(book);
         if (unreadable.length) {
@@ -1374,6 +1420,10 @@ async function editorRenameBook(book, button) {
     if (editorBusy) return;
     try {
         editorBusy = true;
+        if (renaming) {
+            toastr.info(t('A chat is being renamed. Try again in a moment.'), MODULE_NAME);
+            return;
+        }
         const context = getContext();
         const { users, unreadable } = await bookUsers(book);
         if (unreadable.length) {
@@ -1410,7 +1460,6 @@ async function editorRenameBook(book, button) {
         }
         const { result } = await moveBook({ oldBook: book, target, chats: users.map((u) => u.file), io: renameIO(avatars[0]) });
         if (result.status === 'renamed' || result.status === 'old-kept') {
-            if (result.status === 'renamed') recordMove(book, target);
             // A name other than the owning chat's automatic one makes the book unmanaged (design §12).
             for (const user of users) setEntry(links(), user.avatar, user.file, { ...user.entry, book: target, managed: isOwnBookName(owner.file, target) });
             context.saveSettingsDebounced();
@@ -1418,7 +1467,9 @@ async function editorRenameBook(book, button) {
             if (index >= 0) $('#world_editor_select').val(String(index)).trigger('change');
         }
         if (result.status === 'renamed') toastr.success(`${t('Memory book renamed; its chats follow it:')} ${target}`, MODULE_NAME);
-        else reportRename({ newFile: owner.file, book: result, nav: { updated: [], failed: [], skipped: [] } });
+        else if (result.status === 'old-kept') toastr.warning(`${t('Its chats now use')} ${target}, ${t('but new memories reached')} ${book} ${t('during the move, so it was kept too. Check both before deleting the old one.')}`, MODULE_NAME, { timeOut: 15000 });
+        else if (result.status === 'split') toastr.warning(`${t('The memory book was only partly renamed:')} ${result.kept.map((k) => `${k.file} → ${k.book}`).join('; ')}`, MODULE_NAME, { timeOut: 15000 });
+        else toastr.error(t('The memory book couldn\'t be renamed; every chat still uses it under its old name.'), MODULE_NAME);
         void rescanCharacter(avatars[0]).then(() => reconcileOpenChat({ dialogs: false })).catch(() => {});
     } catch {
         toastr.error(t('The memory book couldn\'t be renamed.'), MODULE_NAME);
