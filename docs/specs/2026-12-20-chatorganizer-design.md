@@ -192,12 +192,14 @@ New characters and greetings must appear **automatically, in the right place**, 
 
 This is exactly how the bundled data was ordered, so new starts interleave correctly with existing ones.
 
-The school year comes from the first source that has it:
-1. **the bundled data** (`timeline-data.json`, matched below);
+The school year comes **only** from authoritative sources (operator rule), the first that has it:
+1. **the bundled data** (`timeline-data.json`, matched below). Its years were taken from these same two sources: 76 from `scenarios.js`, 3 from the doc, plus Mirror Weyland's operator placement.
 2. **the greeting's `StartingYear` record** in quick-reply-ext's `src/scenarios.js`, a read-only import (read the school year only; never read or display other fields);
-3. **the greeting's own text** ("It's Junior year…").
+3. **the official Weyland Timeline doc**, the same fetch as in the summary sources below. Use the year section its matching entry sits under, matched by character plus date.
 
-A start whose year or date can't be found goes in a **"Not yet placed"** group after the last year, before "To be continued...". It is listed in the settings with a count (my call). It is never guessed into a wrong spot.
+**Never infer the year from the greeting's own text.** A regex can't read prose reliably, and a wrong year puts the start in the wrong place.
+
+A start whose year or date can't be found from those sources goes in a **"Not yet placed"** group after the last year, before "To be continued...". It is listed in the settings with a count (my call). It is never guessed into a wrong spot.
 
 **Matching the bundled data:** by character plus date (month, day, minutes), not by greeting index, because updates can reorder greetings.
 - A greeting whose text changed but whose date didn't keeps its approved summary.
