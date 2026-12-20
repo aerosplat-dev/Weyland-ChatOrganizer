@@ -92,9 +92,10 @@ Under **Extensions → Weyland Chat Organizer**:
 
 - Nothing is deleted without asking, and backups are never deleted.
 - Chat messages are never changed. A closed chat is changed only in its memory book link, its
-  book copy and its branch or checkpoint links, and never while it's open in this browser.
-  If it's open on another device, that device's next save can bring the old book name back; the
-  chat then follows the renamed book the next time it opens.
+  book copy and its branch or checkpoint links, and never while it's open in this tab. If it's
+  open in another tab or on another device, that copy's next save can bring the old book name
+  back. Opening the chat then usually follows the renamed book; if it can't, the missing-book
+  dialog lets you pick it.
 - Chat headers contain Weyland's prompt variables. Only names, dates, the memory book and branch
   links and the book copy are ever read from them. Nothing else is shown, logged, cached or
   downloadable.
