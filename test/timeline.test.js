@@ -193,3 +193,20 @@ test('isLightTheme compares text against the blended surface', () => {
     assert.equal(isLightTheme('rgba(30, 30, 30, 1)', 'rgba(245, 245, 245, 0.9)'), true);
     assert.equal(isLightTheme('rgb(0 0 0)', 'rgb(255 255 255 / 1)'), true);
 });
+
+test('the list marks every alternative with "or": OR pairs and both options of every switch group', () => {
+    const model = buildTimeline({ characters: syntheticCharacters(), bundled, docEntries, startingYearOf });
+    const avatarOf = (name) => bundled.entries.find((e) => e.character === name).avatar;
+    const orCount = (name) => (model.perCharacter.get(avatarOf(name)) ?? []).filter((s) => s.or).length;
+    const alternatives = new Set([
+        ...Object.values(bundled.relations.orPairs).flat(),
+        ...bundled.relations.switchGroups.flatMap((g) => g.entries),
+    ]);
+    assert.equal(alternatives.size, 10);
+    assert.equal(orCount('Rosa'), 2, 'different-day alternatives (OR pair)');
+    assert.equal(orCount('Eve'), 2);
+    assert.equal(orCount('Belle'), 4, 'same-day alternatives: both options of both switch groups');
+    assert.equal(orCount('Lurkle'), 2);
+    const total = [...model.perCharacter.values()].flat().filter((s) => s.or).length;
+    assert.equal(total, alternatives.size, 'only alternatives carry "or"');
+});

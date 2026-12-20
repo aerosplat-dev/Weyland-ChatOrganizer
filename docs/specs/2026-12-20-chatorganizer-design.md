@@ -151,7 +151,7 @@ It replaces the display of core's `#rm_characters_block` list. Core's elements s
 **List view:** one row per character: the avatar (46 px wide, round or 46×69), the name, then every dated start, each as "Freshman · August" plus its summary.
 - No semester appears anywhere.
 - The two alternatives of a switch group share one date: the second shows without repeating it.
-- OR starts carry a small "or" before the summary.
+- Every alternative carries a small "or" before the summary: OR starts and both options of a switch group alike.
 - Mirror Weyland's start is tinted like its timeline branch.
 - Kressa and Weybot show just "Assistant" and "Sandbox".
 - Characters with no indexed starts show only their name.
