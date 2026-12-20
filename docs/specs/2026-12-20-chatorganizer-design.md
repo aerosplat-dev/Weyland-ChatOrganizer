@@ -50,11 +50,11 @@ It is built by extending and renaming **Weyland-BackupBrowser** (`aerosplat-dev/
 - **Platform:** SillyTavern 1.13.3 fork. This is a user-data extension (`data/default-user/extensions/`), in a nested repo. Core and bundled extensions are read-only; diagnose and trigger them, never edit. Use `SillyTavern.getContext()` first. Never hardcode an extension location (`third-party/…`). Templates resolve relative to the module.
 - **Git:** never commit in the parent WeylandTavern repo. Push only on the operator's explicit OK.
 - **Header privacy (hard rule):** a chat header (`chat_metadata`) holds `variables.ravteg`, the decoded master prompt, plus about 256 variables.
-  - Code may read and write named keys it owns: `world_info`, the snapshot key, and `integrity`.
+  - Code may read and write named keys it owns: `world_info`, the snapshot key, the restore mark (§11), `main_chat` (§9, rename only), and `integrity`.
   - It must never read, log or display `variables`.
   - Round-tripping a header to change one key must preserve everything else exactly.
 - **Never mutate the live `chat` array.**
-- **`settings.json` is shared by every tab, with no merge.** A stale tab can write an old copy back, which happened to LTM on 2026-09-25. Anything kept in `extension_settings` must be rebuildable from the chat files.
+- **`settings.json` is shared by every tab, with no merge.** A stale tab can write an old copy back, which happened to LTM on 2026-09-25. Anything kept in `extension_settings` must be rebuildable from the chat files. Exceptions, accepted (my call): pins and the one-time favourites import marker. If a stale tab wipes them, pins revert and the import re-runs from whatever stars remain; that's the same exposure every extension's settings have.
 - **Backups:** core keeps 50 per character, shared across that character's chats. Every chat save makes one, throttled to one per 10 s, and at the cap it removes the oldest.
 - **Testing:** test UI on Chromium, WebKit and Firefox. Test themes against Weyland, Aesthetica, Aesthetica Light and Azure (`avatar_style: 1`). Test with Streamlined UI on and off, and at phone and desktop widths. Drawer widths go down to 268 px: a 58 % chat width on a 1280 screen.
 
@@ -179,10 +179,114 @@ New characters and greetings must appear **automatically, in the right place**, 
 - **Card data:** `/api/characters/all` returns full cards while `performance.lazyLoadCharacters` is false, which is this deployment's setting. If it's true, fetch the full card only for cards whose shallow data changed.
 
 **What gets indexed:**
-- **A start:** each greeting, an index into `[first_mes, ...alternate_greetings]`. Its date (month, day, time) and location come from the greeting's first line, the scene header.
+- **A start:** each greeting, an index into `[first_mes, ...alternate_greetings]`. Its date (month, day, time) and location come from the greeting's first line, the scene header, when present.
 - **Skipped:** `[CS]` custom-scenario greetings, and characters with no dates. The exceptions are the tiles and Mirror Weyland, whose placement is in the bundled data.
 
-**Placement (the essential part).** Each start gets a school year and is sorted into the timeline by:
+**The official Weyland Timeline doc is the source for every start's summary, and for date and year wherever the greeting lacks them** (operator decision, applied to **all** characters, including the 80 already placed).
+- It's the published Google Doc that core's home-screen Timeline tab fetches from the browser (`welcomeinfo.js`, same URL).
+- It is written in chronological order. Each entry is a title, then subpoint (a), a date in inconsistent formats, then (b) and sometimes (c), a description.
+- **Validated against the live doc on 2026-12-20:**
+  - 80 doc entries;
+  - 75 of the 80 installed starts matched, with no date conflicts;
+  - the doc's year section agrees with `scenarios.js` in every match;
+  - Kinsbane Manor (Oct 30) and Lentyl (Apr 5) get their dates from it, because their greetings carry none.
+- The parsed copy is in `timeline-doc-snapshot.json`, and each entry's expected match is in `timeline-data.json` (`docTitle`). Use both as test fixtures.
+
+#### Parsing the doc (structure first, text second)
+
+Use `DOMParser` on the fetched HTML, then walk `.doc-content`'s children in order. Google's generated class names (`c5`, `c6`, …) change when the doc is edited, so never key on them.
+
+1. **Year sections:** a paragraph (`p`, or any heading) whose text matches `^(Freshman|Sophomore|Junior|Senior)\b.*\bYear\b` (case-insensitive) sets the current year. Other paragraphs, such as the title "Weyland University - Chronological Order", are ignored.
+2. **Entries:** list items. The nesting level comes from the list's `lst-kix_<id>-<N>` class suffix: that naming is Google's stable list convention, unlike the style classes. If it's absent, use the DOM nesting depth.
+   - A level-0 `li` starts an entry; its text is the **title**.
+   - Level-1 `li`s that follow are its **subpoints**, in order.
+   - Deeper levels append to the last subpoint.
+   - Text is the `li`'s `textContent`, whitespace-collapsed. Google splits runs into arbitrary `<span>`s.
+3. **Subpoint (a) is the date line** if it looks like one:
+   - a month-and-day match (below), or
+   - any of `semester|winter|spring|summer|fall|break|unknown`, or
+   - `day N`, `week N`, `month N`.
+
+   Otherwise the entry has no date line, and every subpoint is description.
+4. **Exact date:** the **last** match in the date line of
+
+   ```
+   \b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b
+   ```
+
+   (case-insensitive). This handles "Day 1, Aug 24th", "Week 3, Sept 19th", "Month 2, Oct 6th", "October 7th", "Winter, Feb 20th", "Fall Semester, Month 3 of Sophomore year, Nov 1st" and "Both May 14th".
+5. **Fuzzy date** ("Spring Semester", "Winter Break", "Mid/Late Spring Semester", "Start of Summer between school years.", "Unknown 'Event'"): no month or day of its own. The entry takes its **position from the doc's order**: it sorts directly after the nearest preceding entry in the same year that has an exact date, using that month.
+6. **"Both <date>"** at the start of the date line: the entry applies to **every** greeting of its character on that date. Belle's May 14 pair shares one entry.
+7. **Summary:** subpoints (b) and (c) (everything after the date line), joined with a space. Add ". " after a subpoint that doesn't end in `.`, `!`, `?` or a closing quote, so "Help drunk Jenn" + "Later receive…" doesn't run together. Insert as text only.
+
+#### Matching doc entries to greetings
+
+The doc names more than what's installed. Some entries are greetings that don't exist yet: new characters (Fasti, Gem, Aethal, The "Event"), new greetings for installed characters ("Summer - Vindica"), and combined cards ("Drunk Jenn & Lucy"). Those must match **nothing** until the card or greeting arrives. A combined entry must never fall back to one of its characters: "Drunk Blake and Serra - Festival" is the "Blake & Serra" card, never Blake or Serra, and "Drunk Jenn & Lucy" is neither Jenn nor Lucy (operator rule).
+
+**Step 1. Title → card.** Each doc entry resolves to at most one installed card.
+1. **Exceptions first.** If the title is in the bundled `docMatching.titleToCard` table (below), use that card. A `null` value means the entry never matches.
+2. **Normalise** the title and the card names:
+   - NFKD;
+   - strip combining marks, so Nara's decorated name matches;
+   - `&` → `and`;
+   - drop punctuation;
+   - lower-case;
+   - collapse spaces.
+3. **Split the raw title** at the first spaced dash (` - `, ` – `, ` — `) into a **subject** and a **variant**. Split before normalising, because normalising removes the dash.
+4. **Resolve the subject:**
+   - **A join** (`and`, after `&` became `and`) means a combined card. It matches only an installed card whose own name has a join and both of whose halves appear in the subject: "Drunk Blake and Serra" → "Blake & Serra", "Lyris & Vesper" → "Lyris & Vesper". If there is no such card, the entry is a **future combined card** and matches nothing.
+   - **Otherwise**, find installed single-character card names in the subject as whole words or phrases, longest first. Skip a name that sits inside one already found, and never match a combined card here.
+     - Exactly one → that card: "Betrayed Blake" → Blake, "Cheer Summer" → Summer, "Lurkle - Main Start" → Lurkle.
+     - More than one → ambiguous; the entry matches nothing and is listed in the settings' timeline check.
+5. **No card in the subject** → resolve the variant the same way. "Astrid - Cerberus Sisters" → Cerberus Sisters, because Astrid isn't a card.
+6. **Nothing found** → not installed (yet). Ignored, but kept, so a later install matches it automatically.
+
+**Step 2. Entry → greeting**, within one card. Earlier rules win.
+1. **Bundled pins.** A start in `timeline-data.json` carries `docTitle`:
+   - a title pins that start to that doc entry, matched by year plus title;
+   - `null` pins "no doc entry": that start never auto-pairs;
+   - if a pinned title is no longer in the doc (Weyland renamed it), fall back to the rules below.
+2. **Exact date.** Pair greetings whose header date (month + day) equals the entry's exact date.
+   - **Several on either side** (Belle's two Apr 8 starts, Blake's Sept 18 festival and hilltop): pair in order, doc order against greetings sorted by time then greeting index. Leftovers on either side stay unmatched.
+   - **A "Both" entry** applies to every greeting of that card on that date.
+3. **Dateless greeting.** If a card has exactly one greeting with no header date and exactly one unmatched entry, pair them (Lurkle's chatroom start).
+4. **Vague-date entry.** If a card has exactly one unmatched greeting and exactly one unmatched entry, and that entry's date is vague, pair them only if:
+   - **the year agrees:** the greeting's `scenarios.js` year, when known, equals the entry's year section;
+   - **the season agrees:** a season named in the date line contains the greeting's month (fall Aug–Dec, spring Jan–May, winter Dec–Feb, summer May–Aug).
+
+   Two different exact dates never pair.
+5. **No match** → the start keeps its own date and year. Its summary is the bundled `summaryFallback` if present, otherwise empty.
+
+**Exceptions** (`docMatching` in `timeline-data.json`, shipped with extension updates, operator decision):
+- `titleToCard: { "<doc title>": "<card name>" | null }`, for a title that names its character differently from the card (a nickname, a typo, a new combined name). `null` blocks a title from matching.
+- The per-start `docTitle` pins above, for pairings the rules can't decide.
+- **Today both are empty or redundant.** The live doc needs no exceptions: the rules alone reproduce all 80 expected matches. Kept for the cases the rules can't see coming.
+
+**Validated 2026-12-20** against the live doc, using installed cards' real header dates only:
+- 80/80 expected matches with no exceptions;
+- Kinsbane Manor and Lentyl get their year from the doc, because `scenarios.js` has none for them;
+- Lurkle's chatroom start gets its year and vague position from the doc;
+- six doc entries correctly match nothing: Fasti, Gem, Aethal, The "Event", "Drunk Jenn & Lucy", "Summer - Vindica".
+
+**Simulated future installs** behave as intended:
+- a "Jenn & Lucy" card dated Jun 2 → "Drunk Jenn & Lucy";
+- a Summer greeting dated Apr 28 → "Summer - Vindica";
+- a new Fasti card dated Mar 3 → "Fasti";
+- a new Gem card dated Dec 22 → "Gem";
+- an Aethal greeting dated Oct 3 is **refused** ("Spring Semester");
+- a third Sept 18 Blake greeting and a "Kai & Mika" card get no doc entry and are placed by their own headers.
+
+The builder should turn these cases into tests.
+
+**Today's starts with no doc entry** keep their operator-approved text as `summaryFallback`, with `docTitle: null`: Blake's hilltop, Lyris & Vesper Oct 31, Mirror Weyland, and both Loona starts. The doc's wording replaces the v2 hand-condensed summaries everywhere else (operator decision).
+
+**Timeline check** (settings, my call): two short lists that tell the operator when an exception or a data update is due.
+- Installed starts with no doc entry.
+- Doc entries that resolved to an installed card but matched no greeting. These are future greetings, or a mismatch needing an exception.
+
+#### Placement (the essential part)
+
+Each start is sorted into the timeline by:
 1. school year (Freshman → Sophomore → Junior → Senior);
 2. academic month (August first, through July);
 3. day;
@@ -190,39 +294,32 @@ New characters and greetings must appear **automatically, in the right place**, 
 5. Weyland's scenario tier;
 6. greeting index.
 
-This is exactly how the bundled data was ordered, so new starts interleave correctly with existing ones.
+This is how the bundled data was ordered, so new starts interleave correctly with existing ones.
+- **Month and day:** the greeting's scene header first. Failing that, the matched doc entry's exact date. Failing that, the doc-order position of a vague-date entry (parsing rule 5).
+- **School year:** comes **only** from authoritative sources (operator rule), the first that has it:
+  1. the bundled data (its years came from these same sources: 76 from `scenarios.js`, 3 from the doc, plus Mirror Weyland's operator placement);
+  2. the greeting's `StartingYear` record in quick-reply-ext's `src/scenarios.js`, a read-only import (read the school year only; never read or display other fields);
+  3. the matched doc entry's year section.
+- **Never infer the year or date from the greeting's own prose.** A regex can't read prose reliably.
+- **Unplaceable starts:** a start whose year or date can't be found from those sources goes in a **"Not yet placed"** group after the last year, before "To be continued...". It is listed in the settings with a count (my call). It is never guessed into a wrong spot.
+- **Curated relations win over doc order.** Lurkle's chatroom start is fuzzy ("Spring Semester") in the doc, but the bundled switch group keeps it as an alternative on Lurkle's November start.
 
-The school year comes **only** from authoritative sources (operator rule), the first that has it:
-1. **the bundled data** (`timeline-data.json`, matched below). Its years were taken from these same two sources: 76 from `scenarios.js`, 3 from the doc, plus Mirror Weyland's operator placement.
-2. **the greeting's `StartingYear` record** in quick-reply-ext's `src/scenarios.js`, a read-only import (read the school year only; never read or display other fields);
-3. **the official Weyland Timeline doc**, the same fetch as in the summary sources below. Use the year section its matching entry sits under, matched by character plus date.
+**Matching the bundled data:** by character plus date (month, day, minutes), not by greeting index, because updates can reorder greetings. A bundled entry with no matching greeting on the installed card is not shown.
 
-**Never infer the year from the greeting's own text.** A regex can't read prose reliably, and a wrong year puts the start in the wrong place.
-
-A start whose year or date can't be found from those sources goes in a **"Not yet placed"** group after the last year, before "To be continued...". It is listed in the settings with a count (my call). It is never guessed into a wrong spot.
-
-**Matching the bundled data:** by character plus date (month, day, minutes), not by greeting index, because updates can reorder greetings.
-- A greeting whose text changed but whose date didn't keeps its approved summary.
-- A bundled entry with no matching greeting on the installed card is simply not shown.
-
-**Summary and label for new starts:** the first available source wins.
-1. **The bundled, operator-approved summary.**
-2. **Weyland's scenario switcher**, `quick-reply-ext/src/introTimelines.js` (`INTRO_TIMELINES[character].intros[] = {id, tier, label, description, matches}`), matched to the greeting by its `matches` rule: its `description` as the summary, its `label` as the label. Read-only import.
-3. **The official timeline doc.** Core's home-screen Timeline tab fetches it from the browser (`welcomeinfo.js`); reuse that URL and match the doc's entries by character plus date. Fetch failures are silent.
-4. **Empty.** The row shows the name and date only, and the list view shows "Year · Month" with no text.
-
-Pulled text is stored with its source, so a later bundled summary always replaces it.
+**Fetching and caching the doc:**
+- **When it's fetched:** at each automatic re-index that found changed or new greetings, at Rebuild, and once a day at most otherwise.
+- **Cache:** keep the parsed result per device.
+- **Fallback:** if the fetch fails, use the cached copy, then the bundled `timeline-doc-snapshot.json`. Failures are silent apart from a line in the settings ("Timeline doc last read <date>").
+- **Rendering:** summaries are recomputed from whichever copy is current, so Weyland's doc edits flow in without an extension update.
 
 **Relations for new starts:** the defaults in `timeline-data.json` apply automatically.
 - A new start of an existing character chains to that character's previous start (teal line or "↑ After" tag).
 - A new character's starts chain among themselves.
-- Cross-character links, OR pairs, switch groups and exceptions come only from bundled data, so new starts get none until the operator ships them.
+- Cross-character links, OR pairs, switch groups and exceptions come only from bundled data.
 
-**Storage:** auto-created entries are kept per device (storage is the builder's choice) and merged with the bundled data at render.
-- They're derived data, rebuilt by Rebuild, so stale-tab overwrites don't matter.
-- The operator's follow-up update ships them in `timeline-data.json`, with summaries and any relations.
+**Storage:** auto-created entries are kept per device (storage is the builder's choice) and merged with the bundled data at render. They're derived data rebuilt by Rebuild, so stale-tab overwrites don't matter.
 
-**Operator helper** (my call): a **Copy new timeline entries** button in the settings. It copies, as JSON in `timeline-data.json`'s entry shape, every start that has no bundled entry: placement, label and pulled text with its source, and an empty `summary`. It's ready to paste into the next update.
+**Operator helper** (my call): a **Copy new timeline entries** button in the settings. It copies, as JSON in `timeline-data.json`'s entry shape, every start that has no bundled entry: its placement, the doc title it matched (or none), and an empty `summaryFallback`. It's ready to paste into the next update; only starts the doc doesn't cover need text.
 
 **Settings panel:** an inline drawer in `#extensions_settings2` using native classes. It contains:
 - Rebuild character list;
@@ -276,7 +373,7 @@ Default-named chats (`Name - YYYY-MM-DD@HHhMMmSSs`) show "Started Dec 12, 7:40 P
    - **Closing:** close the menu through `#options_button` so core's visibility flag stays in sync.
    - **Visibility:** shown only while a chat is open.
    - **Generating:** disabled while a reply is generating.
-   - **Groups:** works for group chats.
+   - **Groups:** see the open question on group chats (§18).
 2. **Home-screen chat list:** the row's Rename button.
 
 **Dialog:** core `Popup`, type INPUT, prefilled with the current name (reusing core's `chatRename` template text), plus `customInputs`:
@@ -287,6 +384,7 @@ Default-named chats (`Name - YYYY-MM-DD@HHhMMmSSs`) show "Started Dec 12, 7:40 P
   ```
 
 - **Branch warning:** when the registry knows other chats on the same book, show a warning line: "N branches/checkpoints use this book. They'll be updated to stay connected."
+- **Which books qualify:** only memory books (§10), never a shared or hand-attached book.
 
 **Steps** (order matters; each step verifies before the next)
 1. **Rename the chat file.**
@@ -309,7 +407,14 @@ Default-named chats (`Name - YYYY-MM-DD@HHhMMmSSs`) show "Started Dec 12, 7:40 P
    - Mutate in place: LTM holds a live reference.
    - This couples us to LTM's internal settings shape. Guard every access, and skip silently if the shape differs.
    - LTM's coverage cursor is also mirrored in the chat's metadata, so it survives regardless.
-4. **Update the registry** (§10).
+4. **Keep branch and checkpoint navigation working** (my call; operator: rename handles "any branches/checkpoints"). Core's own rename breaks both directions: "Back to parent" does nothing when `main_chat` names a missing file, and a checkpoint flag opens the old name. This step runs whether or not the book toggle is on.
+   - **Renaming a chat that has branches or checkpoints:** set `main_chat` to the new name in each of their headers. They are closed files, written through `chatFileWriter`.
+   - **Renaming a branch or a checkpoint:** in the parent chat file, rename the entry on the message that created it:
+     - `extra.branches[]` for a branch;
+     - `extra.bookmark_link` for a checkpoint.
+   - **The parent is never open** in either entry point: the home screen has no chat open, and ☰ renames the open chat, never its parent. If it is open anyway (a race), skip that write and say so. Never write the live `chat`.
+   - **Failures** are reported per chat and don't roll back the rename; navigation links are recoverable by hand, book links are not.
+5. **Update the registry** (§10).
 
 **Gaps:**
 - Renaming while an LTM draft is generating could misfile that job's coverage, which is keyed by the old id. Refuse the rename if LTM visibly has a job running. LTM exposes no API, so the builder finds the most reliable signal.
@@ -319,11 +424,19 @@ Default-named chats (`Name - YYYY-MM-DD@HHhMMmSSs`) show "Started Dec 12, 7:40 P
 
 A map of chats to their attached LTM book, so delete and rename flows know the links without opening each chat.
 
+**Memory book (definition used everywhere: rename toggle, snapshots, restores, delete offers, WI-editor interception, missing-book dialog)** (my call, from the operator's "LTM book" wording):
+- A chat-bound book (`chat_metadata.world_info`) counts as a memory book when **any** of these holds:
+  - its name is the automatic name of this chat, or of the chat its `main_chat` chain leads to;
+  - the registry recorded it as managed (we renamed or restored it);
+  - it contains at least one entry with an `automationId` starting `ltm:`;
+  - the chat carries our snapshot of it.
+- Other chat-bound books, attached through `/setchatlorebook` or core's chat-lore button, are often shared world books. They are never snapshotted, copied, offered for deletion or intercepted. A missing one gets no dialog. Core's behaviour is unchanged for them.
+
 **Storage:** `extension_settings[MODULE].links`. It is a **cache**; the chat files' `world_info` stays the source of truth.
 
 **Entry shape (builder):** `{ avatar | groupId, file, book, managed, state }`.
 - `managed`: the book has the automatic name, or we created it (restores).
-- `state`: `linked` or `restore-pending` (§11).
+- `state`: `linked` or `restore-pending` (§11). The restore mark in the chat file is the source of truth; this field only caches it.
 
 **First install:** scan existing chats in the background, without blocking the UI. It is resumable, shows a progress toast, and has a "Rebuild links" button in settings.
 - **Cheap pass first:** match automatic book names (`Chat_Book_…` in `world_names`) against the chat file names from each character's chat list.
@@ -333,7 +446,7 @@ A map of chats to their attached LTM book, so delete and rename flows know the l
 
 **Maintenance:**
 - **On every chat open:** reconcile the open chat from its in-memory metadata. This catches branches, which open after creation, and books attached by LTM or `/getchatbook`.
-- **On the open chat's messages:** checkpoints are created without opening. Register the checkpoint and branch names found in the open chat's messages (`extra.bookmark_link`) as sharing its book.
+- **On the open chat's messages:** checkpoints are created without opening. Register the checkpoint and branch names found in the open chat's messages (`extra.bookmark_link` for checkpoints, `extra.branches[]` for branches; core's bookmarks.js) as sharing its book.
 - **Events:**
   - `CHAT_CREATED`: a new chat starts with no book.
   - `CHAT_DELETED` (fires on every delete path, after deletion; includes character deletion with chats) and `GROUP_CHAT_DELETED`: remove entries.
@@ -351,15 +464,21 @@ A map of chats to their attached LTM book, so delete and rename flows know the l
 - **Inheritance:** branches and checkpoints inherit the snapshot through core's metadata copy.
 - **Detaching:** when a chat is detached (§12, §13), remove the snapshot with the link.
 
-**Restore from the backup browser.** Restore still imports the backup through `/api/chats/import`, unchanged, never `/api/chats/save`.
+**Restore from the backup browser.** Restore still imports the backup through `/api/chats/import`, never `/api/chats/save`.
+- **Restore mark** (my call): before uploading, add one header key to the uploaded copy, `weyland_chatorganizer_restore: { from: <backup file>, at, book: "copy" | "none" }`.
+  - The messages and every other header key go up unchanged; the backup file on disk is untouched.
+  - **Why:** "pending" must survive a stale tab wiping the registry (§3). Without the mark, the restored chat's header still names the original book, so on first open it would silently join it, the exact outcome the operator ruled out.
+  - The 2026-09-23 design's byte-identical restore check becomes "identical except the mark".
+  - The mark is removed when the first open completes it.
 - **With a snapshot** (new backups): the restored chat always gets **its own copy** of the book in its pre-backup state, linked to it, even if the original book still exists.
   - The new chat's file name is known only after import.
-  - So (my call) the registry marks the chat `restore-pending`. **On its first open**, before anything else, the extension creates `Chat Book <restored id>` (sanitized) from the header's snapshot, points `world_info` at it, and saves the metadata, which is a normal open-time save.
+  - So (my call) **on its first open**, when the header carries the restore mark, before anything else the extension creates `Chat Book <restored id>` (sanitized) from the header's snapshot, points `world_info` at it, removes the mark, and saves the metadata, which is a normal open-time save.
   - Until then the restored chat is not counted as a user of the original book.
   - The restore result row says "Its memory book will be restored when you open it." The builder may find a way to do it at restore time without `/api/chats/save`. Acceptable either way.
 - **Old backups, no snapshot:**
   - **Book still exists, or the registry knows its rename:** at restore time, offer to attach a copy. Warn that it may contain memories from after the backup. The copy is made on first open.
   - **Book gone:** restore without memories and say so. The link is removed on first open.
+  - **Player declines the copy:** the same as book gone (my call): no book, never the shared original. Recorded as `book: "none"` in the restore mark.
 
 ## 12. Delete flows
 
@@ -425,7 +544,9 @@ Full rules and measurements: memory `feedback_follow_user_theme`, and the mockup
 ## 15. Safety invariants (update `test/invariants.test.js`)
 
 The new features need three things the current scan forbids. Each relaxation is confined to one named module, with the scan allowing it there only:
-- **`chats/save`:** only a `chatFileWriter` module, for changing named header keys of a **closed** chat (`world_info`, the snapshot). It saves unforced, with the existing integrity value.
+- **`chats/save`:** only a `chatFileWriter` module, for changes to a **closed** chat. It saves unforced, with the existing integrity value. It's allowed exactly two kinds of change:
+  - named header keys: `world_info`, the snapshot, `main_chat`;
+  - in a parent chat, the renamed entry in one message's `extra.branches[]` or `extra.bookmark_link` (§9 step 4).
 - **`chats/delete`:** only through core's own delete path, from the §12 "delete the chat and the book" option. Prefer calling core's function over the raw endpoint.
 - **`chatMetadata` / `saveMetadata`:** only a `chatLinks` module, for `world_info` and the snapshot key on the open chat.
 
@@ -480,12 +601,16 @@ Add `.claude` to the scan's skipped directories, because worktrees live there.
 **Builder:**
 - module layout;
 - DOM structure, as long as it uses the classes and rules in §14;
-- how the folder rename ships (ask the operator about distribution);
 - the exact LTM-busy signal;
-- whether restore-time materialization is possible without `/api/chats/save`;
+- whether restore-time materialization is possible without `/api/chats/save` (the restore mark makes first-open materialization safe either way);
 - caching for timeline indexing (per-device storage is fine).
 
 **Operator decisions still pending from the theme test:**
 1. Do chat rows borrow core's `recentChat` class? Recommended: yes.
 2. Should chat rows follow core's "hide chat avatars" setting, which the Weyland theme turns on? Recommended: follow it.
 3. Grid and list portraits versus core's squares under the square and rounded styles. Recommended: portraits.
+
+**Operator decisions pending from the builder check (2026-12-20):**
+4. **Group chats and memory books.** A group chat file in 1.13.3 has no header: its metadata, including `world_info`, lives in the group's JSON. So a group chat's backups can never carry a book snapshot. Changing a closed group chat's book means saving the whole group object, which also carries `variables`. Proposed: memory-book handling covers character chats only; group chats keep core's plain rename and delete. Group chats are hidden in the panel by default.
+5. **Create character and Import.** The approved panel has no Create character or Import buttons, so with Streamlined UI off there's no way to make or import a character. Streamlined keeps both. Proposed: a small "+" menu in the search row that clicks core's own hidden buttons (`#rm_button_create`, `#character_import_button`, `#external_import_button`, and `#rm_button_group_chats` when group chats are shown). It follows Streamlined: with Streamlined on, show only what Streamlined shows.
+6. **How the rename reaches installs.** Is `Weyland-BackupBrowser` installed anywhere besides the operator's own account? Proposed: rename the GitHub repo to `Weyland-ChatOrganizer`. GitHub redirects the old URL, so existing clones keep updating in their old folder, which works because the extension never hardcodes its folder. The alternative, a new repo, needs a last BackupBrowser release that switches itself off. Renaming the repo is an outward-facing step and waits for the operator's OK.

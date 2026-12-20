@@ -1,5 +1,5 @@
 {
- "_about": "Approved Chat Organizer timeline data (2026-12-20). Placement of every dated greeting on the installed cards, with the operator-approved v2 summaries (player-visible facts only; hidden-context twists deliberately excluded). Order = timeline order. Relations below reference entries by n.",
+ "_about": "Chat Organizer timeline data (2026-12-20). Placement of every dated greeting on the installed cards, in timeline order, plus curated relations. Summaries come at runtime from the official Weyland Timeline doc (subpoints b and c); \"docTitle\" is the doc entry each greeting is expected to match (a test fixture for the parser). \"summaryFallback\" is operator-approved text used only where the doc has no entry.",
  "tiles": [
   {
    "character": "Kressa",
@@ -24,7 +24,8 @@
    "location": "You's Dorm Room 271",
    "kind": "start",
    "label": null,
-   "summary": "Move into your dorm and meet your new roommate, Blake."
+   "docTitle": "Blake",
+   "summaryFallback": null
   },
   {
    "n": 2,
@@ -39,7 +40,8 @@
    "location": "Dorm Hallway",
    "kind": "start",
    "label": null,
-   "summary": "Run into Jenn crying in the stairwell."
+   "docTitle": "Jenn",
+   "summaryFallback": null
   },
   {
    "n": 3,
@@ -54,7 +56,8 @@
    "location": "Shared Bathroom",
    "kind": "start",
    "label": null,
-   "summary": "Startle Kai, your new shark-girl suitemate, in the shared bathroom."
+   "docTitle": "Kai",
+   "summaryFallback": null
   },
   {
    "n": 4,
@@ -69,7 +72,8 @@
    "location": "Outside Room 271",
    "kind": "start",
    "label": null,
-   "summary": "Collide with Kiera, your towering new orca suitemate, in the hallway."
+   "docTitle": "Kiera",
+   "summaryFallback": null
   },
   {
    "n": 5,
@@ -84,7 +88,8 @@
    "location": "Kennedy Lecture Hall, Room 203",
    "kind": "start",
    "label": null,
-   "summary": "Get paired with Sunny for an interview essay; she insists you're not \"partners.\""
+   "docTitle": "Sunny",
+   "summaryFallback": null
   },
   {
    "n": 6,
@@ -99,7 +104,8 @@
    "location": "Black Barrel Bar",
    "kind": "start",
    "label": null,
-   "summary": "Alone at the Black Barrel, you get a bubbly new seatmate: Astrid."
+   "docTitle": "Astrid - Cerberus Sisters",
+   "summaryFallback": null
   },
   {
    "n": 7,
@@ -114,7 +120,8 @@
    "location": "Sakurai Cafe",
    "kind": "start",
    "label": null,
-   "summary": "Walk into Sakurai Cafe just as Rivera is bullying Serra, the barista."
+   "docTitle": "Serra",
+   "summaryFallback": null
   },
   {
    "n": 8,
@@ -129,7 +136,8 @@
    "location": "Dorm Room 271",
    "kind": "start",
    "label": null,
-   "summary": "Walk in on a stranger, Mika, using your dorm shower one night."
+   "docTitle": "Mika",
+   "summaryFallback": null
   },
   {
    "n": 9,
@@ -144,7 +152,8 @@
    "location": "Kennedy Lecture Hall, Room 203",
    "kind": "start",
    "label": null,
-   "summary": "Get paired with Vera, whose sweet smile hides vicious thoughts."
+   "docTitle": "Vera",
+   "summaryFallback": null
   },
   {
    "n": 10,
@@ -159,7 +168,8 @@
    "location": "Convenience Store",
    "kind": "start",
    "label": null,
-   "summary": "Try to befriend the painfully shy Lucy and accidentally spook her in a store."
+   "docTitle": "Lucy",
+   "summaryFallback": null
   },
   {
    "n": 11,
@@ -174,7 +184,8 @@
    "location": "Biology Classroom",
    "kind": "start",
    "label": null,
-   "summary": "Your hostile biology deskmate, Summer, sends you a late-night selfie."
+   "docTitle": "Summer",
+   "summaryFallback": null
   },
   {
    "n": 12,
@@ -189,7 +200,8 @@
    "location": "Outside Lecture Hall",
    "kind": "start",
    "label": null,
-   "summary": "Follow Summer outside after Rivera tears into her in biology class."
+   "docTitle": "Cheer Summer",
+   "summaryFallback": null
   },
   {
    "n": 13,
@@ -204,7 +216,8 @@
    "location": "Shopping Mall Cafeteria",
    "kind": "start",
    "label": null,
-   "summary": "A stood-up Nix asks you to a horror movie at the mall."
+   "docTitle": "Nix",
+   "summaryFallback": null
   },
   {
    "n": 14,
@@ -219,7 +232,8 @@
    "location": "Beachside 7-Eleven",
    "kind": "start",
    "label": "7-Eleven",
-   "summary": "Catch the cashier, Nathan, hitting on Lurkle at a late-night 7-Eleven."
+   "docTitle": "Lurkle - Main Start",
+   "summaryFallback": null
   },
   {
    "n": 15,
@@ -234,7 +248,8 @@
    "location": "",
    "kind": "bonus",
    "label": "Chatroom",
-   "summary": "Text Lurkle out of the blue; she demands to know who you are."
+   "docTitle": "Chatroom Lurkle",
+   "summaryFallback": null
   },
   {
    "n": 16,
@@ -249,7 +264,8 @@
    "location": "You's Dorm Room 271",
    "kind": "start",
    "label": null,
-   "summary": "Your roommate Blake stumbles home from a party, very drunk and very friendly."
+   "docTitle": "Drunk Blake",
+   "summaryFallback": null
   },
   {
    "n": 17,
@@ -264,7 +280,8 @@
    "location": "Cairo's Dorm Room 275",
    "kind": "start",
    "label": null,
-   "summary": "Show up to Cairo's Halo LAN party and find you're the only guest."
+   "docTitle": "Cairo",
+   "summaryFallback": null
   },
   {
    "n": 18,
@@ -279,7 +296,8 @@
    "location": "Campus Wooded Path",
    "kind": "start",
    "label": null,
-   "summary": "On a dark wooded path, a towering stag-skulled creature, Willow, chirps at you."
+   "docTitle": "Willow",
+   "summaryFallback": null
   },
   {
    "n": 19,
@@ -294,7 +312,8 @@
    "location": "You's Dorm Room",
    "kind": "start",
    "label": null,
-   "summary": "A very drunk Jenn shows up at your door wanting to hang out."
+   "docTitle": "Drunk Jenn",
+   "summaryFallback": null
   },
   {
    "n": 20,
@@ -309,7 +328,8 @@
    "location": "You's Dorm Room 271",
    "kind": "start",
    "label": null,
-   "summary": "A text mid-movie leaves Blake in tears; she begs you to hit play."
+   "docTitle": "Betrayed Blake",
+   "summaryFallback": null
   },
   {
    "n": 21,
@@ -324,7 +344,8 @@
    "location": "Sterling Dormitory, Hallway",
    "kind": "start",
    "label": null,
-   "summary": "Your RA sends you to check on Kris, who has been spiraling."
+   "docTitle": "Kris",
+   "summaryFallback": null
   },
   {
    "n": 22,
@@ -339,7 +360,8 @@
    "location": "Senaka Boulevard Sidewalk",
    "kind": "start",
    "label": null,
-   "summary": "Three months into dating, walk Nix through the snow to Sakurai Cafe."
+   "docTitle": "Nix - Girlfriend",
+   "summaryFallback": null
   },
   {
    "n": 23,
@@ -354,7 +376,8 @@
    "location": "Outside Weyland Observatory Construction Site",
    "kind": "start",
    "label": null,
-   "summary": "Vesper catcalls you from a construction site and dares shy sister Lyris to flirt."
+   "docTitle": "Lyris & Vesper",
+   "summaryFallback": null
   },
   {
    "n": 24,
@@ -369,7 +392,8 @@
    "location": "7-Eleven",
    "kind": "start",
    "label": null,
-   "summary": "Interrupt 7-Eleven cashier Fawne mid-manga and watch her blurt the wrong thing."
+   "docTitle": "Fawne - Cerberus Sisters",
+   "summaryFallback": null
   },
   {
    "n": 25,
@@ -384,7 +408,8 @@
    "location": "Outside 7-Eleven",
    "kind": "start",
    "label": null,
-   "summary": "Outside a 7-Eleven, a scrappy wolfgirl, Neshe, demands a light for her cigarette."
+   "docTitle": "Neshe - Cerberus Sisters",
+   "summaryFallback": null
   },
   {
    "n": 26,
@@ -399,7 +424,8 @@
    "location": "Rustwood Cafe",
    "kind": "start",
    "label": null,
-   "summary": "Share your weekly pastry-bear ritual with Willow at Rustwood Cafe."
+   "docTitle": "Willow - Pastries Start",
+   "summaryFallback": null
   },
   {
    "n": 27,
@@ -414,7 +440,8 @@
    "location": "Dormitory Commons",
    "kind": "start",
    "label": null,
-   "summary": "Exam week: Koshizu shoves her bag at you, then takes a sudden interest."
+   "docTitle": "Koshizu",
+   "summaryFallback": null
   },
   {
    "n": 28,
@@ -429,7 +456,8 @@
    "location": "Sterling Hall (Room 271)",
    "kind": "start",
    "label": null,
-   "summary": "Brave a 4 AM storm to Sakurai Cafe and scare the night barista, Ellie."
+   "docTitle": "Ellie",
+   "summaryFallback": null
   },
   {
    "n": 29,
@@ -444,7 +472,8 @@
    "location": "Culinary Classroom",
    "kind": "start",
    "label": null,
-   "summary": "Get paired with Luna in culinary class the week you skipped studying."
+   "docTitle": "Luna",
+   "summaryFallback": null
   },
   {
    "n": 30,
@@ -459,7 +488,8 @@
    "location": "Dorm Hallway",
    "kind": "start",
    "label": null,
-   "summary": "Six months into dating, Jenn shows up in a yukata for the Moonlight Festival."
+   "docTitle": "Jenn - Festival",
+   "summaryFallback": null
   },
   {
    "n": 31,
@@ -474,7 +504,8 @@
    "location": "Sterling Dorm Hallway",
    "kind": "start",
    "label": null,
-   "summary": "Three months in, Summer wants to skip the festival over her mom's yukata."
+   "docTitle": "Summer - Festival",
+   "summaryFallback": null
   },
   {
    "n": 32,
@@ -489,7 +520,8 @@
    "location": "You's Dorm Room 271",
    "kind": "start",
    "label": null,
-   "summary": "Six months into dating, Blake pretends not to care about the Moonlight Festival."
+   "docTitle": "Blake - Festival",
+   "summaryFallback": null
   },
   {
    "n": 33,
@@ -504,7 +536,8 @@
    "location": "Festival Hilltop",
    "kind": "start",
    "label": null,
-   "summary": "Later that night, Blake shouts down the rain with you on the festival hilltop."
+   "docTitle": null,
+   "summaryFallback": "Later that night, Blake shouts down the rain with you on the festival hilltop."
   },
   {
    "n": 34,
@@ -519,7 +552,8 @@
    "location": "Festival Courtyard",
    "kind": "start",
    "label": null,
-   "summary": "Still just friends, watch drunk Blake and Serra squabble over you at the festival."
+   "docTitle": "Drunk Blake and Serra - Festival",
+   "summaryFallback": null
   },
   {
    "n": 35,
@@ -534,7 +568,8 @@
    "location": "Senaka Boulevard",
    "kind": "alt-linked",
    "label": null,
-   "summary": "Eve, a stranger, grabs your arm to shake off a man tailing her."
+   "docTitle": "Eve",
+   "summaryFallback": null
   },
   {
    "n": 36,
@@ -549,7 +584,8 @@
    "location": "Black Barrel Bar",
    "kind": "start",
    "label": null,
-   "summary": "Get a bizarre opening line about oak from Briar at the Black Barrel."
+   "docTitle": "Briar",
+   "summaryFallback": null
   },
   {
    "n": 37,
@@ -564,7 +600,8 @@
    "location": "Observation Room",
    "kind": "start",
    "label": null,
-   "summary": "On day two of a collared research study, meet its shapeshifting subject, Muse."
+   "docTitle": "Muse",
+   "summaryFallback": null
   },
   {
    "n": 38,
@@ -579,7 +616,8 @@
    "location": "Sakurai Cafe and Music Bar",
    "kind": "start",
    "label": null,
-   "summary": "Spot your old professor, Akiyama, sitting eerily still at Sakurai Cafe."
+   "docTitle": "Professor Akiyama",
+   "summaryFallback": null
   },
   {
    "n": 39,
@@ -594,7 +632,8 @@
    "location": "Senaka Boulevard",
    "kind": "start",
    "label": null,
-   "summary": "A year into secretly dating Vera, meet her formidable mother over dinner."
+   "docTitle": "Vera - Girlfriend",
+   "summaryFallback": null
   },
   {
    "n": 40,
@@ -609,7 +648,8 @@
    "location": "Stairwell",
    "kind": "start",
    "label": null,
-   "summary": "After losing her big volleyball game, Ava hides crying in a stairwell."
+   "docTitle": "Ava",
+   "summaryFallback": null
   },
   {
    "n": 41,
@@ -624,7 +664,8 @@
    "location": "Senaka Boulevard \r *Weyland University, Sophomore year. It’s a Wednesday in late October. The sun clocked out about forty minutes ago but tonight? Tonight you are on Senaka preparing to make a terrible, terrible decision.*\r *You push through the door of Mama’s Den - the cheapest bar at Weyland - and are immediately, viscerally confronted with why.*",
    "kind": "start",
    "label": null,
-   "summary": "At Mama's Den, winged Sofya scares off a drunk, then joins your booth."
+   "docTitle": "Sofya",
+   "summaryFallback": null
   },
   {
    "n": 42,
@@ -639,7 +680,8 @@
    "location": "Kitchen - Sullivan House",
    "kind": "start",
    "label": null,
-   "summary": "Six months after you met, Vesper sends you and Lyris to a Halloween party."
+   "docTitle": null,
+   "summaryFallback": "Six months after you met, Vesper sends you and Lyris to a Halloween party."
   },
   {
    "n": 43,
@@ -654,7 +696,8 @@
    "location": "Calculus Lecture Hall",
    "kind": "start",
    "label": null,
-   "summary": "After calculus, a mute wolfgirl, Indigo, introduces herself on a little whiteboard."
+   "docTitle": "Indigo",
+   "summaryFallback": null
   },
   {
    "n": 44,
@@ -669,7 +712,8 @@
    "location": "Rustwood Cafe",
    "kind": "start",
    "label": null,
-   "summary": "At Rustwood Cafe, a guy tries to \"jailbreak\" Yue-Lin, and she turns to you."
+   "docTitle": "Yue-Lin",
+   "summaryFallback": null
   },
   {
    "n": 45,
@@ -684,7 +728,8 @@
    "location": "Weyland University Library",
    "kind": "start",
    "label": null,
-   "summary": "Doze off in the library and wake to find your friend Indigo waiting."
+   "docTitle": "Indigo - Library",
+   "summaryFallback": null
   },
   {
    "n": 46,
@@ -699,7 +744,8 @@
    "location": "Dorm Hallway",
    "kind": "start",
    "label": null,
-   "summary": "Get asked to check on Bianca, who's been holed up in her dorm for weeks."
+   "docTitle": "Bianca",
+   "summaryFallback": null
   },
   {
    "n": 47,
@@ -714,7 +760,8 @@
    "location": "Senaka Boulevard",
    "kind": "start",
    "label": null,
-   "summary": "A month into dating, walk Yue-Lin to her weekly medical appointment."
+   "docTitle": "Yue-Lin - Date",
+   "summaryFallback": null
   },
   {
    "n": 48,
@@ -729,7 +776,8 @@
    "location": "Rosa’s Dorm Room (#315)",
    "kind": "alt-linked",
    "label": null,
-   "summary": "Chaperone Rosa to a punk concert and keep her out of trouble."
+   "docTitle": "Rosa",
+   "summaryFallback": null
   },
   {
    "n": 49,
@@ -744,7 +792,8 @@
    "location": "",
    "kind": "branch",
    "label": null,
-   "summary": "Get pulled into a mirror-world Weyland and choose where you start; contains horror."
+   "docTitle": null,
+   "summaryFallback": "Get pulled into a mirror-world Weyland and choose where you start; contains horror."
   },
   {
    "n": 50,
@@ -759,7 +808,8 @@
    "location": "Sterling Dormitory Hallway",
    "kind": "alt-linked",
    "label": null,
-   "summary": "Bring a burrito to the hermit Eve, on her sister's mission to socialize her."
+   "docTitle": "Eve - Alternate Dorm Room Greeting",
+   "summaryFallback": null
   },
   {
    "n": 51,
@@ -774,7 +824,8 @@
    "location": "Rivera's House Party",
    "kind": "alt-switch",
    "label": "Rivera's party",
-   "summary": "Summer plays matchmaker and shoves you toward Belle at a house party."
+   "docTitle": "Belle",
+   "summaryFallback": null
   },
   {
    "n": 52,
@@ -789,7 +840,8 @@
    "location": "Rivera's House Party (Back Porch)",
    "kind": "alt-switch",
    "label": "The hot tub",
-   "summary": "Belle invites you into a party hot tub with Kiera and Dash."
+   "docTitle": "Belle - Alternate Hot Tub Start",
+   "summaryFallback": null
   },
   {
    "n": 53,
@@ -804,7 +856,8 @@
    "location": "Rivera's House Party (Back Porch)",
    "kind": "alt-linked",
    "label": null,
-   "summary": "Rosa wants your help dunking Kiera in a party hot tub with Belle."
+   "docTitle": "Rosa - Alternate Hot Tub Start",
+   "summaryFallback": null
   },
   {
    "n": 54,
@@ -819,7 +872,8 @@
    "location": "Weyland University Library, First Floor \r *Weyland University, Sophomore year. It’s 3AM, not that it matters. You’re bordering on drunk anyway.*\r *Your forehead is currently pressed to a Coke vending machine.*",
    "kind": "start",
    "label": null,
-   "summary": "At 3 AM in the library, Tawny leaps from a balcony to return your hoodie."
+   "docTitle": "Tawny",
+   "summaryFallback": null
   },
   {
    "n": 55,
@@ -834,7 +888,8 @@
    "location": "Sterling Hall Laundry Room",
    "kind": "start",
    "label": null,
-   "summary": "Days after her house party, Rivera corners you in the dorm laundry room."
+   "docTitle": "Rivera",
+   "summaryFallback": null
   },
   {
    "n": 56,
@@ -849,7 +904,8 @@
    "location": "Sakurai Cafe",
    "kind": "start",
    "label": null,
-   "summary": "Serra slips you a latte as your in to talk to Warren, the cafe's pianist."
+   "docTitle": "Warren",
+   "summaryFallback": null
   },
   {
    "n": 57,
@@ -864,7 +920,8 @@
    "location": "Rivera’s House Party (Living Room)",
    "kind": "start",
    "label": null,
-   "summary": "At another house party, the hyperactive cheetah girl Dash insists on meeting you."
+   "docTitle": "Dash",
+   "summaryFallback": null
   },
   {
    "n": 58,
@@ -879,7 +936,8 @@
    "location": "Weyland Medical Room 125",
    "kind": "start",
    "label": null,
-   "summary": "Recovering from an appendectomy, meet your chatty day nurse, Hannah."
+   "docTitle": "Hannah",
+   "summaryFallback": null
   },
   {
    "n": 59,
@@ -894,7 +952,8 @@
    "location": "Weyland Medical, Med-Surg Unit Hallway",
    "kind": "start",
    "label": null,
-   "summary": "That evening, Hannah hands your care off to Seth, the night-shift nurse."
+   "docTitle": "Seth",
+   "summaryFallback": null
   },
   {
    "n": 60,
@@ -909,7 +968,8 @@
    "location": "Your Dorm Room",
    "kind": "alt-switch",
    "label": "Missing",
-   "summary": "Five weeks in, Belle has run off after a fight; go find her."
+   "docTitle": "Belle - Fight & Drunken Return",
+   "summaryFallback": null
   },
   {
    "n": 61,
@@ -924,7 +984,8 @@
    "location": "Your Dorm Room",
    "kind": "alt-switch",
    "label": "Came Back",
-   "summary": "Five weeks in, Belle runs off after a fight; Dash drags her home drunk."
+   "docTitle": "Belle - Fight & Drunken Return",
+   "summaryFallback": null
   },
   {
    "n": 62,
@@ -939,7 +1000,8 @@
    "location": "Flight JL062, Tokyo-Bound",
    "kind": "start",
    "label": null,
-   "summary": "Fly to Japan with Ellie for summer break, wedged into the middle seat."
+   "docTitle": "Ellie - Tokyo Trip",
+   "summaryFallback": null
   },
   {
    "n": 63,
@@ -954,7 +1016,8 @@
    "location": "Black Barrel Bar (Pre-Opening)",
    "kind": "start",
    "label": null,
-   "summary": "Start your first shift as a Black Barrel bartender, trained by Gemini."
+   "docTitle": "Gemini",
+   "summaryFallback": null
   },
   {
    "n": 64,
@@ -969,7 +1032,8 @@
    "location": "You's Apartment (Front Porch)",
    "kind": "start",
    "label": null,
-   "summary": "A soaked, crying stranger, Karmen, pounds on your door begging to come in."
+   "docTitle": "Karmen",
+   "summaryFallback": null
   },
   {
    "n": 65,
@@ -984,7 +1048,8 @@
    "location": "Student Apartment",
    "kind": "start",
    "label": null,
-   "summary": "Nara fake-raids your apartment door, ready for the night out you suggested."
+   "docTitle": "Ṇ̶̰̼͘a̶͍̅́̒r̵̓̏̉̈́ā̸͒̔̄",
+   "summaryFallback": null
   },
   {
    "n": 66,
@@ -999,7 +1064,8 @@
    "location": "Sakurai Cafe",
    "kind": "start",
    "label": null,
-   "summary": "Serra lights up when you make your usual morning stop at Sakurai Cafe."
+   "docTitle": "Serra - Barista",
+   "summaryFallback": null
   },
   {
    "n": 67,
@@ -1014,7 +1080,8 @@
    "location": "Manor Driveway",
    "kind": "start",
    "label": null,
-   "summary": "Pull up to the haunted Kinsbane Manor at night, flashlight in hand."
+   "docTitle": "Kinsbane Manor",
+   "summaryFallback": null
   },
   {
    "n": 68,
@@ -1029,7 +1096,8 @@
    "location": "Kinsbane Manor Driveway",
    "kind": "start",
    "label": null,
-   "summary": "After last month's horrors, return to Kinsbane Manor to visit its gentle ghost, Aiko."
+   "docTitle": "Aiko",
+   "summaryFallback": null
   },
   {
    "n": 69,
@@ -1044,7 +1112,8 @@
    "location": "Shared Apartment (Unit 312)",
    "kind": "start",
    "label": null,
-   "summary": "Weeks after her brutal breakup, try again to reach your shut-in roommate, Loona."
+   "docTitle": null,
+   "summaryFallback": "Weeks after her brutal breakup, try again to reach your shut-in roommate, Loona."
   },
   {
    "n": 70,
@@ -1059,7 +1128,8 @@
    "location": "Student Housing",
    "kind": "start",
    "label": null,
-   "summary": "A homeless catgirl, Bap, knocks at dawn asking to be your \"mewmate.\""
+   "docTitle": "Bap",
+   "summaryFallback": null
   },
   {
    "n": 71,
@@ -1074,7 +1144,8 @@
    "location": "Shared Apartment (Unit 312)",
    "kind": "start",
    "label": null,
-   "summary": "Loona stumbles home drunk from a party, oddly happy to see you."
+   "docTitle": null,
+   "summaryFallback": "Loona stumbles home drunk from a party, oddly happy to see you."
   },
   {
    "n": 72,
@@ -1089,7 +1160,8 @@
    "location": "Tetsuya Market",
    "kind": "start",
    "label": null,
-   "summary": "Wait out a storm in Tetsuya Market beside a shivering, skittish Lentyl."
+   "docTitle": "Lentyl",
+   "summaryFallback": null
   },
   {
    "n": 73,
@@ -1104,7 +1176,8 @@
    "location": "Black Barrel Bar",
    "kind": "start",
    "label": null,
-   "summary": "Find Hannah, your former nurse, drunk and sobbing at the Black Barrel."
+   "docTitle": "Hannah - Broken",
+   "summaryFallback": null
   },
   {
    "n": 74,
@@ -1119,7 +1192,8 @@
    "location": "Shared Apartment",
    "kind": "start",
    "label": null,
-   "summary": "Over a year into dating, Yue-Lin stumbles home with her visor shattered."
+   "docTitle": "Yue-Lin - Broken",
+   "summaryFallback": null
   },
   {
    "n": 75,
@@ -1134,7 +1208,8 @@
    "location": "Sunrise Festival Grounds (Backstage Area)",
    "kind": "start",
    "label": null,
-   "summary": "Meet High Priestess Bastet backstage as her student guide for the festival month."
+   "docTitle": "Bastet",
+   "summaryFallback": null
   },
   {
    "n": 76,
@@ -1149,7 +1224,8 @@
    "location": "Black Barrel Bar",
    "kind": "start",
    "label": null,
-   "summary": "As the Kemetic delegation's guide, take shy Nefara to the Black Barrel."
+   "docTitle": "Nefara",
+   "summaryFallback": null
   },
   {
    "n": 77,
@@ -1164,7 +1240,8 @@
    "location": "Moonstone Pavilion",
    "kind": "start",
    "label": null,
-   "summary": "As the delegation's guide, drag reclusive Khepri out of his tent for a day."
+   "docTitle": "Khepri",
+   "summaryFallback": null
   },
   {
    "n": 78,
@@ -1179,7 +1256,8 @@
    "location": "Kemetic Caravan (Outer Ring)",
    "kind": "start",
    "label": null,
-   "summary": "As the delegation's guide, find Shani and attend to her all day."
+   "docTitle": "Shani",
+   "summaryFallback": null
   },
   {
    "n": 79,
@@ -1194,7 +1272,8 @@
    "location": "Black Barrel Bar",
    "kind": "start",
    "label": null,
-   "summary": "At the Black Barrel, a weary drinker, Rein, tells you that you \"look fertile.\""
+   "docTitle": "Rein",
+   "summaryFallback": null
   },
   {
    "n": 80,
@@ -1209,7 +1288,8 @@
    "location": "Sakurai Cafe",
    "kind": "start",
    "label": null,
-   "summary": "Three months in, wake up in your new home above the cafe with Serra."
+   "docTitle": "Serra - Girlfriend",
+   "summaryFallback": null
   }
  ],
  "relations": {
@@ -1313,5 +1393,9 @@
   },
   "endText": "To be continued...",
   "labelsNote": "Labels are shown only as the segment names of switchGroups (Belle, Lurkle). No other start shows a label."
+ },
+ "docMatching": {
+  "_about": "Exceptions to the doc-matching rules (design §7.1). titleToCard: doc title -> installed card name, or null to block a title. Empty today: the rules alone reproduce every expected match.",
+  "titleToCard": {}
  }
 }
