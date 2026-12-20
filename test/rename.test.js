@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import { autoBookName, hasLtmEntries } from '../lib/books.js';
 import { applyChildRename, applyHeaderChanges, linksOf } from '../lib/chatFileWriter.js';
-import { collectFamily, describeRename, renameChatWithBook } from '../lib/rename.js';
+import { collectRelated, describeRename, renameChatWithBook } from '../lib/rename.js';
 
 test('autoBookName follows LTM and core /getchatbook exactly', () => {
     assert.equal(autoBookName('Eve - 2026-12-11@22h57m21s'), 'Chat_Book_Eve_2026_12_11_22h57m21s');
@@ -48,19 +48,24 @@ test('applyChildRename renames branch and checkpoint entries only', () => {
 const ROOT = 'Cairo - 2026-12-20@10h00m00s';
 const BOOK = autoBookName(ROOT);
 
-function fakeWorld({ failSet = new Set(), failRollback = new Set(), taken = [], open = null, sanitize = (n) => n } = {}) {
+function fakeWorld({ failSet = new Set(), failRollback = new Set(), taken = [], open = null, sanitize = (n) => n, broken = [] } = {}) {
     const calls = [];
     const books = new Set([BOOK, ...taken]);
     const files = {
-        [ROOT]: { worldInfo: BOOK, mainChat: null, children: [{ name: 'Branch #1', kind: 'branch' }, { name: 'Gone #9', kind: 'branch' }] },
+        // Like core on disk: the parent's message lost the branch entry (core never saved it), so only the
+        // children's own headers link them.
+        [ROOT]: { worldInfo: BOOK, mainChat: null, children: [] },
         'Branch #1': { worldInfo: BOOK, mainChat: ROOT, children: [{ name: 'Checkpoint #2', kind: 'checkpoint' }] },
         'Checkpoint #2': { worldInfo: BOOK, mainChat: 'Branch #1', children: [] },
+        'Cairo - Other': { worldInfo: null, mainChat: null, children: [] },
+        'Cairo - Empty': 'empty',
     };
     const rolledBack = new Set();
     /** @type {import('../lib/rename.js').RenameIO} */
     const io = {
         async readLinks(file) {
-            if (!files[file]) throw new Error('missing');
+            if (files[file] === 'empty') throw Object.assign(new Error('empty'), { reason: 'missing' });
+            if (!files[file] || broken.includes(file)) throw Object.assign(new Error('http'), { reason: 'http' });
             return structuredClone(files[file]);
         },
         async renameFile(file, newName) {
@@ -102,17 +107,17 @@ function fakeWorld({ failSet = new Set(), failRollback = new Set(), taken = [], 
 
 async function run(world, { file = ROOT, newName = 'Cairo - Picnic', renameBook = true } = {}) {
     const links = await world.io.readLinks(file);
-    const { family } = await collectFamily(file, links, world.io.readLinks);
-    return renameChatWithBook({ file, newName, renameBook, links, family, io: world.io });
+    const { related, unreadable } = await collectRelated(file, Object.keys(world.files), world.io.readLinks);
+    return renameChatWithBook({ file, newName, renameBook, links, related, unreadable, io: world.io });
 }
 
-test('collectFamily walks branches and checkpoints and skips deleted ones', async () => {
-    const world = fakeWorld();
+test('collectRelated reads every other chat; empty files are skipped, unreadable ones reported', async () => {
+    const world = fakeWorld({ broken: ['Cairo - Other'] });
     const links = await world.io.readLinks(ROOT);
-    const { family, unreadable } = await collectFamily(ROOT, links, world.io.readLinks);
-    assert.deepEqual(family.map((m) => m.file), ['Branch #1', 'Checkpoint #2']);
-    assert.deepEqual(unreadable, ['Gone #9']);
-    const d = describeRename(ROOT, links, family, (name) => world.books.has(name));
+    const { related, unreadable } = await collectRelated(ROOT, [...Object.keys(world.files), 'Gone #9'], world.io.readLinks);
+    assert.deepEqual(related.map((m) => m.file), ['Branch #1', 'Checkpoint #2']);
+    assert.deepEqual(unreadable, ['Cairo - Other', 'Gone #9']);
+    const d = describeRename(ROOT, links, related, (name) => world.books.has(name));
     assert.deepEqual(d, { book: BOOK, ownBook: true, sharing: 2 });
     assert.equal(describeRename('Branch #1', world.files['Branch #1'], [], () => true).ownBook, false, 'a branch on its parent\'s book has no own book');
 });
@@ -177,6 +182,15 @@ test('if a rollback fails too, both books stay and the report says which chat us
         { file: 'Cairo - Picnic', book: BOOK },
         { file: 'Checkpoint #2', book: BOOK },
     ]);
+});
+
+test('a chat the scan couldn\'t read keeps the book under its old name; navigation is still fixed', async () => {
+    const world = fakeWorld({ broken: ['Cairo - Other'] });
+    const report = await run(world);
+    assert.equal(report.book.status, 'scan-incomplete');
+    assert.deepEqual(report.book.kept, [{ file: 'Cairo - Other', book: BOOK }]);
+    assert.ok(!world.calls.some((c) => c[0] === 'copyBook' || c[0] === 'deleteBook'));
+    assert.deepEqual(report.nav.updated, ['Branch #1']);
 });
 
 test('renaming a branch renames its entry in the parent; an open parent is skipped', async () => {

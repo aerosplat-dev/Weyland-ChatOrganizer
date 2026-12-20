@@ -12,7 +12,7 @@ import { cleanPreview } from './lib/chatList.js';
 import { createDataMaidClient } from './lib/dataMaidClient.js';
 import { createChatsApi } from './lib/existingChats.js';
 import { openRestoredChat } from './lib/openChat.js';
-import { collectFamily, describeRename, renameChatWithBook } from './lib/rename.js';
+import { collectRelated, describeRename, renameChatWithBook } from './lib/rename.js';
 import { createRestoreQueue, restoreSnapshot } from './lib/restore.js';
 import { createSessionManager } from './lib/sessionManager.js';
 import { applyFirstRun, assistantLockTarget, getSettings } from './lib/settings.js';
@@ -570,7 +570,10 @@ async function askRename(file, description) {
     const context = getContext();
     const content = el('div', { className: 'wco-rename' }, el('div', { text: t('Enter the new name for this chat:') }));
     if (description.ownBook && description.sharing) {
-        content.append(el('div', { className: 'wco-rename-note', text: `${description.sharing} ${t('branches/checkpoints use this book. They\'ll be updated to stay connected.')}` }));
+        const note = description.sharing === 1
+            ? t('One other chat uses this book, such as a branch or checkpoint. It will be updated to stay connected.')
+            : `${description.sharing} ${t('other chats use this book, such as branches or checkpoints. They\'ll be updated to stay connected.')}`;
+        content.append(el('div', { className: 'wco-rename-note', text: note }));
     }
     const customInputs = description.ownBook ? [{ id: 'wco_rename_book', label: t('Also rename its memory book'), defaultState: true, type: 'checkbox' }] : null;
     const popup = new context.Popup(content, context.POPUP_TYPE.INPUT, file, { customInputs, okButton: t('Rename') });
@@ -585,10 +588,11 @@ function reportRename(report) {
     if (book.status === 'renamed') notes.push(`${t('Its memory book is now')} ${book.to}.`);
     if (book.status === 'name-taken') notes.push(`${t('A book named')} ${book.to} ${t('already exists, so the memory book kept its name.')}`);
     if (book.status === 'copy-failed' || book.status === 'rolled-back') notes.push(t('The memory book couldn\'t be renamed; every chat still uses it under its old name.'));
+    if (book.status === 'scan-incomplete') notes.push(`${t('Some of this character\'s chats couldn\'t be read, so its memory book kept its name:')} ${book.kept.map((k) => k.file).join(', ')}`);
     if (book.status === 'split') notes.push(`${t('The memory book was only partly moved:')} ${book.kept.map((k) => `${k.file} → ${k.book}`).join('; ')}`);
     if (report.nav.failed.length) notes.push(`${t('Couldn\'t update the branch/checkpoint links in:')} ${report.nav.failed.join(', ')}`);
     if (report.nav.skipped.length) notes.push(`${t('Skipped the open chat:')} ${report.nav.skipped.join(', ')}`);
-    const warn = ['split', 'copy-failed', 'rolled-back', 'name-taken'].includes(book.status) || report.nav.failed.length || report.nav.skipped.length;
+    const warn = ['split', 'copy-failed', 'rolled-back', 'name-taken', 'scan-incomplete'].includes(book.status) || report.nav.failed.length || report.nav.skipped.length;
     toastr[warn ? 'warning' : 'success'](`${t('Chat renamed to')} ${report.newFile}. ${notes.join(' ')}`.trim(), MODULE_NAME, warn ? { timeOut: 15000 } : undefined);
 }
 
@@ -604,12 +608,21 @@ async function renameCharacterChat(avatar, file) {
         }
         const io = renameIO(avatar);
         const links = await io.readLinks(file);
-        const { family } = await collectFamily(file, links, io.readLinks);
-        const description = describeRename(file, links, family, (name) => world_names.includes(name));
+        // Branches are linked only from their own headers, so every chat of the character is read (see lib/rename.js).
+        const files = (await chatsApi.listChatFiles(avatar)).map((n) => n.replace(/\.jsonl$/, ''));
+        const progress = files.length > 10 ? toastr.info(t('Checking which chats use its memory book…'), MODULE_NAME, { timeOut: 0, extendedTimeOut: 0 }) : null;
+        let scan;
+        try {
+            scan = await collectRelated(file, files, io.readLinks);
+        } finally {
+            if (progress) toastr.clear(progress);
+        }
+        const { related, unreadable } = scan;
+        const description = describeRename(file, links, related, (name) => world_names.includes(name));
         const answer = await askRename(file, description);
         if (!answer) return;
         attempted = true;
-        const report = await renameChatWithBook({ file, newName: answer.newName, renameBook: answer.renameBook, links, family, io });
+        const report = await renameChatWithBook({ file, newName: answer.newName, renameBook: answer.renameBook, links, related, unreadable, io });
         reportRename(report);
     } catch {
         toastr.error(t('The chat couldn\'t be renamed.'), MODULE_NAME);
