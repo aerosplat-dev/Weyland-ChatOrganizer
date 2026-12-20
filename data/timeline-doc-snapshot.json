@@ -1,0 +1,656 @@
+{
+ "_about": "Parsed snapshot of the official Weyland Timeline doc (fetched 2026-12-20): year section, entry title, subpoints in order. Bundled as the offline fallback and as the parser test fixture.",
+ "source": "https://docs.google.com/document/d/e/2PACX-1vRHGk69-Q9vXH8rhM2ucoFKuh1KFpYd8_sbfnMWOiTmle4Sh-qyukgfYi5r2WqFPKLyyq_Lxsek3L7X/pub?embedded=true",
+ "entries": [
+  {
+   "year": "Freshman",
+   "title": "Blake",
+   "subpoints": [
+    "Day 1, Aug 24th",
+    "Help Jenn move her couch before showing up to your dorm room a bit late to meet Blake."
+   ]
+  },
+  {
+   "year": "Freshman",
+   "title": "Jenn",
+   "subpoints": [
+    "Day 1, Aug 24th",
+    "Meet Jenn in stairwell after going to Black Barrel with Blake and help her with her roommate situation."
+   ]
+  },
+  {
+   "year": "Freshman",
+   "title": "Kai",
+   "subpoints": [
+    "Day 3 (first day of actual classes), Aug 26th",
+    "Meet Kai in the shared bathroom."
+   ]
+  },
+  {
+   "year": "Freshman",
+   "title": "Kiera",
+   "subpoints": [
+    "Day 4, Aug 27th",
+    "Run into Kiera in the hallway."
+   ]
+  },
+  {
+   "year": "Freshman",
+   "title": "Sunny",
+   "subpoints": [
+    "Day 5, Aug 28th",
+    "Get assigned a project with Sunny."
+   ]
+  },
+  {
+   "year": "Freshman",
+   "title": "Astrid - Cerberus Sisters",
+   "subpoints": [
+    "Week 3, Sept 19th",
+    "Meet Astrid at the Black Barrel Bar"
+   ]
+  },
+  {
+   "year": "Freshman",
+   "title": "Serra",
+   "subpoints": [
+    "Month 2, Oct 6th",
+    "Meet Serra after Rivera tears into her in front of everyone at Sakurai Cafe."
+   ]
+  },
+  {
+   "year": "Freshman",
+   "title": "Mika",
+   "subpoints": [
+    "October 7th",
+    "Run into Mika using your shower one night."
+   ]
+  },
+  {
+   "year": "Freshman",
+   "title": "Vera",
+   "subpoints": [
+    "October 12th",
+    "Get assigned a joint project with Vera to learn about culture."
+   ]
+  },
+  {
+   "year": "Freshman",
+   "title": "Lucy",
+   "subpoints": [
+    "October 17th",
+    "Meet and befriend Lucy."
+   ]
+  },
+  {
+   "year": "Freshman",
+   "title": "Summer",
+   "subpoints": [
+    "Month 3, Nov 4th",
+    "Receive a selfie from the girl next to you in biology, Summer, after last night’s party."
+   ]
+  },
+  {
+   "year": "Freshman",
+   "title": "Cheer Summer",
+   "subpoints": [
+    "Month 3, Nov 12th",
+    "Rivera and Summer get into a fight in class a week later."
+   ]
+  },
+  {
+   "year": "Freshman",
+   "title": "Nix",
+   "subpoints": [
+    "Month 3, Nov 13th",
+    "Meet Nix at the mall after she was stood up by her boyfriend."
+   ]
+  },
+  {
+   "year": "Freshman",
+   "title": "Lurkle - Main Start",
+   "subpoints": [
+    "November 19th",
+    "Meet Lurkle at the nearby 7/11."
+   ]
+  },
+  {
+   "year": "Freshman",
+   "title": "Drunk Blake",
+   "subpoints": [
+    "Month 3, Nov 25th",
+    "Help drunk Blake after she went to a party with a girl named Belle."
+   ]
+  },
+  {
+   "year": "Freshman",
+   "title": "Cairo",
+   "subpoints": [
+    "November 27th",
+    "Meet up with Cairo for a failed LAN party."
+   ]
+  },
+  {
+   "year": "Freshman",
+   "title": "Willow",
+   "subpoints": [
+    "December 1st",
+    "Meet the Wendigo known as Willow."
+   ]
+  },
+  {
+   "year": "Freshman",
+   "title": "Drunk Jenn",
+   "subpoints": [
+    "Month 4, Dec 18th",
+    "Help drunk Jenn",
+    "Later receive a request to help Lucy."
+   ]
+  },
+  {
+   "year": "Freshman",
+   "title": "Betrayed Blake",
+   "subpoints": [
+    "Month 6, Feb 4th",
+    "Comfort Blake after Nathan betrays her."
+   ]
+  },
+  {
+   "year": "Freshman",
+   "title": "Kris",
+   "subpoints": [
+    "Month 6, Feb 17th",
+    "Go and speak with Kris after showing signs of deteriorating."
+   ]
+  },
+  {
+   "year": "Freshman",
+   "title": "Nix - Girlfriend",
+   "subpoints": [
+    "Winter, Feb 20th",
+    "Go to Sakurai Cafe with Nix on a date.",
+    "Dating for 3 months in this scenario."
+   ]
+  },
+  {
+   "year": "Freshman",
+   "title": "Fasti",
+   "subpoints": [
+    "Spring Semester",
+    "Check on Fasti after they are bullied by Harek."
+   ]
+  },
+  {
+   "year": "Freshman",
+   "title": "Lyris & Vesper",
+   "subpoints": [
+    "Spring Semester, Apr 7th",
+    "Get catcalled by some construction workers, Lyris & Vesper."
+   ]
+  },
+  {
+   "year": "Freshman",
+   "title": "Chatroom Lurkle",
+   "subpoints": [
+    "Spring Semester",
+    "Chat room friend Lurkle."
+   ]
+  },
+  {
+   "year": "Freshman",
+   "title": "Fawne - Cerberus Sisters",
+   "subpoints": [
+    "Spring Semester, Apr 21st",
+    "Meet Fawne at the local 7-Eleven."
+   ]
+  },
+  {
+   "year": "Freshman",
+   "title": "Neshe - Cerberus Sisters",
+   "subpoints": [
+    "Spring Semester, Apr 22nd",
+    "Meet Neshe the next day."
+   ]
+  },
+  {
+   "year": "Freshman",
+   "title": "Willow - Pastries Start",
+   "subpoints": [
+    "Spring Semester, May 6th",
+    "Eating pastries with Willow at the Rustwood Cafe."
+   ]
+  },
+  {
+   "year": "Freshman",
+   "title": "Koshizu",
+   "subpoints": [
+    "May 19th",
+    "End of Freshman Year right before exams.",
+    "Meet Koshizu who takes a sudden interest in you."
+   ]
+  },
+  {
+   "year": "Freshman",
+   "title": "Drunk Jenn & Lucy",
+   "subpoints": [
+    "Start of Summer between school years.",
+    "Called over to Jenn & Lucy’s room while they are drunk."
+   ]
+  },
+  {
+   "year": "Sophomore",
+   "title": "Ellie",
+   "subpoints": [
+    "Fall Semester, Sept 3rd",
+    "Find Ellie at Sakurai Cafe during a major storm at night."
+   ]
+  },
+  {
+   "year": "Sophomore",
+   "title": "Luna",
+   "subpoints": [
+    "Fall Semester, Sept 6th",
+    "Rely on Luna for help in culinary class."
+   ]
+  },
+  {
+   "year": "Sophomore",
+   "title": "Jenn - Festival",
+   "subpoints": [
+    "Fall Semester, Sept 17th",
+    "Moonlight Festival trip with Jenn.",
+    "Dating for 6 months in this scenario."
+   ]
+  },
+  {
+   "year": "Sophomore",
+   "title": "Summer - Festival",
+   "subpoints": [
+    "Fall Semester, Sept 17th",
+    "Moonlight Festival trip with Summer.",
+    "Dating for 3 months in this scenario."
+   ]
+  },
+  {
+   "year": "Sophomore",
+   "title": "Blake - Festival",
+   "subpoints": [
+    "Fall Semester, Sept 18th",
+    "Moonlight Festival trip with Blake.",
+    "Dating for 6 months in this scenario."
+   ]
+  },
+  {
+   "year": "Sophomore",
+   "title": "Drunk Blake and Serra - Festival",
+   "subpoints": [
+    "Fall Semester, Sept 21st",
+    "Moonlight Festival trip with a drunk Blake and Serra.",
+    "Not yet dating either in this scenario."
+   ]
+  },
+  {
+   "year": "Sophomore",
+   "title": "Eve",
+   "subpoints": [
+    "Fall Semester, Oct 1st",
+    "Save Eve during a night out on Senaka Boulevard."
+   ]
+  },
+  {
+   "year": "Sophomore",
+   "title": "Briar",
+   "subpoints": [
+    "Fall Semester, Oct 2nd",
+    "Meet Briar at the Black Barrel Bar."
+   ]
+  },
+  {
+   "year": "Sophomore",
+   "title": "Muse",
+   "subpoints": [
+    "October 8th",
+    "Join a secret research project and meet the creature Muse."
+   ]
+  },
+  {
+   "year": "Sophomore",
+   "title": "Professor Akiyama",
+   "subpoints": [
+    "October 12th",
+    "Find your old professor sitting at Sakurai Cafe."
+   ]
+  },
+  {
+   "year": "Sophomore",
+   "title": "Vera - Girlfriend",
+   "subpoints": [
+    "October 15th",
+    "Go on a dinner date with Vera."
+   ]
+  },
+  {
+   "year": "Sophomore",
+   "title": "Ava",
+   "subpoints": [
+    "October 22nd",
+    "Going to Ava’s important volleyball game."
+   ]
+  },
+  {
+   "year": "Sophomore",
+   "title": "Sofya",
+   "subpoints": [
+    "October 27th",
+    "Meet Sofya at Mama’s Den."
+   ]
+  },
+  {
+   "year": "Sophomore",
+   "title": "Indigo",
+   "subpoints": [
+    "Fall Semester, Month 3 of Sophomore year, Nov 1st",
+    "Indigo introduces herself in calculus class."
+   ]
+  },
+  {
+   "year": "Sophomore",
+   "title": "Gem",
+   "subpoints": [
+    "Winter Break",
+    "Snowed into the art room with Gem."
+   ]
+  },
+  {
+   "year": "Sophomore",
+   "title": "Yue-Lin",
+   "subpoints": [
+    "January 21st",
+    "Meet Yue-Lin at Rustwood Cafe."
+   ]
+  },
+  {
+   "year": "Sophomore",
+   "title": "Indigo - Library",
+   "subpoints": [
+    "February 13th",
+    "Meet up with Indigo at the library."
+   ]
+  },
+  {
+   "year": "Sophomore",
+   "title": "Bianca",
+   "subpoints": [
+    "Spring Semester, Feb 14th",
+    "Go and speak to Bianca after she shows signs of deteriorating"
+   ]
+  },
+  {
+   "year": "Sophomore",
+   "title": "Yue-Lin - Date",
+   "subpoints": [
+    "February 27th",
+    "Dating for a month in this scenario."
+   ]
+  },
+  {
+   "year": "Sophomore",
+   "title": "Rosa",
+   "subpoints": [
+    "Spring Semester, Mar 5th",
+    "Meet up with Rosa to take her to a concert."
+   ]
+  },
+  {
+   "year": "Sophomore",
+   "title": "Eve - Alternate Dorm Room Greeting",
+   "subpoints": [
+    "Spring Semester, Mar 17th",
+    "Meet Rosa’s sister for the first time to help her ‘socialize’."
+   ]
+  },
+  {
+   "year": "Sophomore",
+   "title": "Summer - Vindica",
+   "subpoints": [
+    "Mid/Late Spring Semester",
+    "Get scolded for the rumors surrounding you and Summer dating."
+   ]
+  },
+  {
+   "year": "Sophomore",
+   "title": "Belle",
+   "subpoints": [
+    "Spring Semester, Apr 8th",
+    "Summer tries to play matchmaker with you and Belle at a party."
+   ]
+  },
+  {
+   "year": "Sophomore",
+   "title": "Belle - Alternate Hot Tub Start",
+   "subpoints": [
+    "Spring Semester, Apr 8th",
+    "Meet Belle in a hot tub with Dash and Kiera."
+   ]
+  },
+  {
+   "year": "Sophomore",
+   "title": "Rosa - Alternate Hot Tub Start",
+   "subpoints": [
+    "Spring Semester, Apr 8th",
+    "Meet Rosa in a hot tub with Belle and Kiera."
+   ]
+  },
+  {
+   "year": "Sophomore",
+   "title": "Tawny",
+   "subpoints": [
+    "April 9th",
+    "Meet Tawny in the library."
+   ]
+  },
+  {
+   "year": "Sophomore",
+   "title": "Rivera",
+   "subpoints": [
+    "Spring Semester, Apr 11th",
+    "Three Days After Belle’s Greeting",
+    "Meet Rivera in the laundry room."
+   ]
+  },
+  {
+   "year": "Sophomore",
+   "title": "Warren",
+   "subpoints": [
+    "Spring Semester, Apr 20th",
+    "Have Serra introduce you to Warren, the pianist at Sakurai Cafe."
+   ]
+  },
+  {
+   "year": "Sophomore",
+   "title": "Dash",
+   "subpoints": [
+    "April 22nd",
+    "Meet Dash at another of Rivera’s Parties."
+   ]
+  },
+  {
+   "year": "Sophomore",
+   "title": "Hannah",
+   "subpoints": [
+    "Mid/Late Spring Semester, May 2nd",
+    "Get an appendicitis attack and get cared for by Hannah.",
+    "Canon reason for attack is not given."
+   ]
+  },
+  {
+   "year": "Sophomore",
+   "title": "Seth",
+   "subpoints": [
+    "Mid/Late Spring Semester, May 2nd",
+    "Seth takes over patient care for the night shift after the appendicitis attack."
+   ]
+  },
+  {
+   "year": "Sophomore",
+   "title": "Aethal",
+   "subpoints": [
+    "Spring Semester",
+    "Discovers a pet app on the Google Play Store."
+   ]
+  },
+  {
+   "year": "Sophomore",
+   "title": "Belle - Fight & Drunken Return",
+   "subpoints": [
+    "Both May 14th",
+    "Belle gets into a fight with you and leaves, with only a chance of Dash returning her drunk."
+   ]
+  },
+  {
+   "year": "Sophomore",
+   "title": "Ellie - Tokyo Trip",
+   "subpoints": [
+    "June 4th",
+    "Go with Ellie on a trip to Japan."
+   ]
+  },
+  {
+   "year": "Junior",
+   "title": "Gemini",
+   "subpoints": [
+    "September 9th",
+    "Start your first shift at Black Barrel Bar with Gemini."
+   ]
+  },
+  {
+   "year": "Junior",
+   "title": "Karmen",
+   "subpoints": [
+    "September 16th",
+    "A few weeks after move-in to new student housing.",
+    "Karmen shows up at your student housing soaked from the rain."
+   ]
+  },
+  {
+   "year": "Junior",
+   "title": "Ṇ̶̰̼͘a̶͍̅́̒r̵̓̏̉̈́ā̸͒̔̄",
+   "subpoints": [
+    "September 29th",
+    "Nara comes for a meetup."
+   ]
+  },
+  {
+   "year": "Junior",
+   "title": "Serra - Barista",
+   "subpoints": [
+    "Fall Semester, Oct 1st",
+    "Enjoying a regular meetup with your favorite barista, Serra."
+   ]
+  },
+  {
+   "year": "Junior",
+   "title": "Kinsbane Manor",
+   "subpoints": [
+    "October 30th",
+    "Haunted Mansion"
+   ]
+  },
+  {
+   "year": "Junior",
+   "title": "Aiko",
+   "subpoints": [
+    "November 6th",
+    "Meeting up with Aiko after the Kinsbane trip."
+   ]
+  },
+  {
+   "year": "Junior",
+   "title": "Bap",
+   "subpoints": [
+    "Spring Semester, Mar 5th",
+    "A homeless catgirl, Bap, shows up on your doorstep as the weather begins to turn cold."
+   ]
+  },
+  {
+   "year": "Junior",
+   "title": "Lentyl",
+   "subpoints": [
+    "Spring Semester, Apr 5th",
+    "Take shelter from the rain with Lentyl at Tetsuya Market."
+   ]
+  },
+  {
+   "year": "Junior",
+   "title": "Hannah - Broken",
+   "subpoints": [
+    "Spring Semester, Apr 14th",
+    "Find Hannah looking devastated at the Black Barrel Bar."
+   ]
+  },
+  {
+   "year": "Junior",
+   "title": "Yue-Lin - Broken",
+   "subpoints": [
+    "April 20th",
+    "Help Yue-Lin to the doctor."
+   ]
+  },
+  {
+   "year": "Junior",
+   "title": "Bastet",
+   "subpoints": [
+    "April 30th",
+    "Meet Bastet as the representative of Weyland's cultural exchange program."
+   ]
+  },
+  {
+   "year": "Junior",
+   "title": "Nefara",
+   "subpoints": [
+    "May 1st",
+    "Help Nefara relax at the Black Barrel Bar per Bastet’s instructions."
+   ]
+  },
+  {
+   "year": "Junior",
+   "title": "Khepri",
+   "subpoints": [
+    "May 2nd",
+    "Take Khepri out to the town on Bastet's orders."
+   ]
+  },
+  {
+   "year": "Junior",
+   "title": "Shani",
+   "subpoints": [
+    "May 3rd",
+    "Attend to Shani for the day, per Bastet's command."
+   ]
+  },
+  {
+   "year": "Junior",
+   "title": "Rein",
+   "subpoints": [
+    "Mid/Late Spring Semester, May 8th",
+    "Meet Rein at the Black Barrel Bar."
+   ]
+  },
+  {
+   "year": "Junior",
+   "title": "Serra - Girlfriend",
+   "subpoints": [
+    "Spring Semester, May 21st",
+    "Waking up after finally moving in with your girlfriend, Serra.",
+    "Dating for 3 months in this scenario."
+   ]
+  },
+  {
+   "year": "Senior",
+   "title": "The “Event”",
+   "subpoints": [
+    "Unknown ‘Event’"
+   ]
+  }
+ ]
+}

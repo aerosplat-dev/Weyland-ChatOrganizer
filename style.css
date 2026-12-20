@@ -310,3 +310,202 @@
         display: none;
     }
 }
+
+/* ==== Weyland Chat Organizer (design §6, §7, §14) ==== */
+.wco-root {
+  /* Surfaces are tinted with the theme's own secondary-text colour, so they read on dark and light themes alike. */
+  --wco-surface: color-mix(in srgb, var(--SmartThemeEmColor) 12%, transparent);
+  --wco-hover: color-mix(in srgb, var(--SmartThemeEmColor) 22%, transparent);
+  --wco-soft: color-mix(in srgb, var(--SmartThemeEmColor) 9%, transparent);
+  --wco-line: color-mix(in srgb, var(--SmartThemeBodyColor) 32%, transparent);
+  /* Three colours have no theme equivalent; .wco-light (set from the theme's luminance) swaps darker variants in. */
+  --wco-pin: var(--golden);
+  --wco-pin-text: var(--golden);
+  --wco-chain: #4fb8ad;
+  --wco-mirror: #9fb4d8;
+  --wco-or: var(--SmartThemeQuoteColor);
+  --wco-tl-av-w: 42px;
+  --wco-tl-av-h: 42px;
+}
+.wco-root.wco-light { --wco-pin: #8f6f00; --wco-pin-text: #735a00; --wco-chain: #0f6359; --wco-mirror: #3f5580; --wco-or: color-mix(in srgb, var(--SmartThemeQuoteColor) 55%, var(--SmartThemeBodyColor)); }
+body.big-avatars .wco-root { --wco-tl-av-h: calc(var(--wco-tl-av-w) * var(--big-avatar-height-factor) / var(--big-avatar-width-factor)); }
+.wco-hide { display: none !important; }
+
+/* ---- avatars: the user's avatar style, exactly as core draws it ---- */
+.wco-av { display: block; flex: none; height: auto; aspect-ratio: 1; object-fit: cover; object-position: center 15%; border: 1px solid var(--SmartThemeBorderColor); box-shadow: 0 0 5px var(--black50a); background-color: var(--SmartThemeBlurTintColor); border-radius: var(--avatar-base-border-radius-round); }
+body.square-avatars .wco-av { border-radius: var(--avatar-base-border-radius); }
+body.rounded-avatars .wco-av { border-radius: var(--avatar-base-border-radius-rounded); }
+body.big-avatars .wco-av { border-radius: calc(var(--avatar-base-border-radius) * var(--big-avatar-border-factor)); aspect-ratio: var(--big-avatar-width-factor) / var(--big-avatar-height-factor); }
+/* character cards stay portraits whenever the style has corners; round stays a circle */
+body:is(.square-avatars, .rounded-avatars) .wco-portrait { aspect-ratio: 2 / 3; }
+.wco-mini { width: 16px; height: 16px; flex: none; object-fit: cover; object-position: center 15%; border-radius: var(--avatar-base-border-radius-round); }
+body.square-avatars .wco-mini { border-radius: var(--avatar-base-border-radius); }
+body.rounded-avatars .wco-mini { border-radius: 4px; }
+body.big-avatars .wco-mini { border-radius: 3px; }
+
+/* ---- sort pill: core's .text_pole look, with a field select and a direction button ---- */
+.wco-sorts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
+/* Sort and year pills: the <select class="text_pole"> itself is the one themed box, exactly like core's own #character_sort_order, so core's and the theme's select/.text_pole rules (background, border, arrow) apply once. We only size it and make room for the icon drawn in its left padding. The direction button is a sibling menu_button. */
+.wco-sort { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.wco-sort .wco-selw { position: relative; flex: 1; min-width: 0; display: flex; }
+.wco-sort .wco-si { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); z-index: 1; pointer-events: none; color: var(--SmartThemeEmColor); font-size: calc(var(--mainFontSize) * 0.78); }
+.wco-sort select.wco-sel { width: 100%; min-width: 0; height: 28px; margin: 0; padding-left: 26px; font-size: calc(var(--mainFontSize) * 0.9); cursor: pointer; }
+.wco-sort .wco-dir.menu_button { flex: none; width: 28px; height: 28px; margin: 0; padding: 0; font-size: calc(var(--mainFontSize) * 0.8); }
+
+/* ---- welcome screen: chat panel ---- */
+.wco-panel { container-type: inline-size; margin-top: 2px; }
+.wco-head { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.wco-title { flex: 1; font-size: calc(var(--mainFontSize) * 1.15); font-weight: 600; }
+.wco-grouped.checkbox_label { align-items: center; font-size: calc(var(--mainFontSize) * 0.9); }
+.wco-head .menu_button { width: auto; margin: 0; padding: 3px 8px; font-size: calc(var(--mainFontSize) * 0.9); }
+
+.wco-chat { position: relative; display: flex; gap: 10px; align-items: flex-start; padding: 6px 10px; margin-bottom: 3px; border: 1px solid var(--SmartThemeBorderColor); border-radius: 10px; cursor: pointer; }
+:where(.wco-chat) { background-color: var(--wco-surface); transition: background-color .15s; }
+:where(.wco-chat:hover) { background-color: var(--wco-hover); }
+.wco-chat > .wco-av { width: 44px; }
+.wco-info { flex: 1; min-width: 0; }
+.wco-r1 { display: flex; align-items: baseline; gap: 8px; }
+.wco-cn { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wco-cn b { font-weight: 700; }
+.wco-sep { color: var(--SmartThemeEmColor); margin: 0 4px; }
+.wco-dt { flex: none; font-size: calc(var(--mainFontSize) * 0.83); color: var(--SmartThemeEmColor); }
+.wco-msg { margin-top: 1px; font-size: calc(var(--mainFontSize) * 0.85); line-height: 1.38; color: var(--SmartThemeEmColor); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.wco-r3 { display: flex; align-items: center; gap: 5px; margin-top: 3px; }
+.wco-mc { flex: 1; display: inline-flex; align-items: center; gap: 5px; font-size: calc(var(--mainFontSize) * 0.8); color: var(--SmartThemeEmColor); }
+.wco-r3 .menu_button { width: auto; margin: 0; padding: 3px 7px; font-size: calc(var(--mainFontSize) * 0.85); }
+
+.wco-group { position: relative; margin-bottom: 5px; border: 1px solid var(--SmartThemeBorderColor); border-radius: 10px; }
+:where(.wco-group) { background-color: var(--wco-surface); }
+.wco-gh { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 9px 9px 0 0; cursor: pointer; user-select: none; }
+.wco-group.wco-closed .wco-gh { border-radius: 9px; }
+:where(.wco-gh:hover) { background-color: var(--wco-soft); }
+.wco-gh > .wco-av { width: 40px; }
+.wco-gn { font-weight: 700; }
+.wco-pinned-name { color: var(--wco-pin-text); }
+.wco-pinmark { color: var(--wco-pin-text); font-size: calc(var(--mainFontSize) * 0.75); }
+.wco-cnt { margin-left: auto; font-size: calc(var(--mainFontSize) * 0.83); color: var(--SmartThemeEmColor); white-space: nowrap; }
+.wco-chev { color: var(--SmartThemeEmColor); font-size: calc(var(--mainFontSize) * 0.8); transition: transform .2s; }
+.wco-group.wco-closed .wco-chev { transform: rotate(-90deg); }
+.wco-group.wco-closed .wco-rows { display: none; }
+.wco-group .wco-chat { margin: 0; border: 0; border-top: 1px solid var(--SmartThemeBorderColor); border-radius: 0; }
+.wco-group .wco-chat:last-child { border-radius: 0 0 9px 9px; }
+:where(.wco-group .wco-chat) { background-color: transparent; }
+:where(.wco-group .wco-chat:hover) { background-color: var(--wco-soft); }
+@container (min-width: 560px) { .wco-group .wco-chat { padding-left: 60px; } }
+
+/* ---- character panel (mounted inside core's right drawer) ---- */
+.wco-chars { flex: 1; min-height: 0; display: flex; flex-direction: column; container-type: inline-size; }
+.wco-row { display: flex; align-items: center; gap: 5px; margin-bottom: 5px; }
+.wco-row > .menu_button { flex: none; width: 30px; height: 28px; margin: 0; padding: 0; }
+.wco-search { position: relative; flex: 1; display: flex; min-width: 0; }
+.wco-search > i { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); z-index: 1; color: var(--SmartThemeEmColor); font-size: calc(var(--mainFontSize) * 0.8); pointer-events: none; }
+.wco-search .text_pole { height: 28px; margin: 0; padding-left: 26px; }
+body.streamlined-ui .wco-dl { display: none; }   /* Streamlined already puts core's Downloader button in the top bar */
+.wco-views { display: inline-flex; flex: none; }
+.wco-views .menu_button { width: 30px; height: 28px; margin: 0 0 0 -1px; padding: 0; border-radius: 0; }
+.wco-views .menu_button:first-child { margin-left: 0; border-radius: 5px 0 0 5px; }
+.wco-views .menu_button:last-child { border-radius: 0 5px 5px 0; }
+.wco-sortwrap { flex: 1; min-width: 0; }
+.wco-sortwrap .wco-sort { height: 28px; }
+.wco-pinedit.active { color: var(--wco-pin-text); filter: none; }
+.wco-editbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; padding: 4px 4px 4px 10px; border: 1px dashed color-mix(in srgb, var(--wco-pin) 55%, transparent); border-radius: 10px; background-color: color-mix(in srgb, var(--wco-pin) 6%, transparent); font-size: calc(var(--mainFontSize) * 0.85); }
+.wco-editbar .menu_button { width: auto; margin: 0; padding: 3px 12px; }
+.wco-body { flex: 1; min-height: 0; overflow-y: auto; position: relative; padding: 2px; }
+
+.wco-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 6px 4px; }
+.wco-ct { position: relative; text-align: center; padding: 4px 3px; border-radius: 10px; cursor: pointer; user-select: none; }
+:where(.wco-ct:hover) { background-color: var(--wco-soft); }
+.wco-ct > .wco-av { width: 100%; }
+.wco-pinned > .wco-av { outline: 2px solid var(--wco-pin); outline-offset: -1px; }
+.wco-n { margin-top: 4px; font-size: calc(var(--mainFontSize) * 0.8); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wco-pinned .wco-n, .wco-pinned .wco-lr-name { color: var(--wco-pin-text); }
+.wco-pinb { position: absolute; top: 8px; right: 7px; width: 20px; height: 20px; border-radius: 50%; display: none; align-items: center; justify-content: center; background-color: var(--wco-pin); color: var(--SmartThemeBlurTintColor); font-size: 10px; text-shadow: none; box-shadow: 0 1px 4px var(--black50a); }
+.wco-editing .wco-pinb { display: flex; }
+.wco-editing :not(.wco-pinned) > .wco-pinb { background-color: var(--black50a); color: color-mix(in srgb, var(--wco-pin) 45%, transparent); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--wco-pin) 50%, transparent); }
+.wco-gsep { grid-column: 1 / -1; height: 1px; margin: 2px 0; background-color: var(--grey5020a); }
+
+.wco-lr { position: relative; display: flex; align-items: flex-start; gap: 10px; padding: 7px 4px; border-bottom: 1px solid var(--grey5020a); border-radius: 6px; cursor: pointer; }
+:where(.wco-lr:hover) { background-color: var(--wco-soft); }
+.wco-lr > .wco-av { width: 46px; }
+.wco-lr .wco-pinb { top: 4px; left: 36px; right: auto; width: 18px; height: 18px; font-size: 9px; }
+.wco-lr-body { flex: 1; min-width: 0; }
+.wco-lr-name { display: flex; align-items: center; gap: 6px; font-weight: 700; }
+.wco-starts { display: grid; grid-template-columns: max-content 1fr; gap: 3px 8px; margin-top: 3px; font-size: calc(var(--mainFontSize) * 0.8); line-height: 1.35; }
+.wco-when { font-weight: 600; white-space: nowrap; }
+.wco-when.wco-mirror { color: var(--wco-mirror); }
+.wco-when.wco-same { visibility: hidden; }
+.wco-what { color: var(--SmartThemeEmColor); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.wco-or { margin-right: 4px; font-weight: 600; color: var(--wco-or); }
+.wco-plain { grid-column: 1 / -1; color: var(--SmartThemeEmColor); }
+@container (max-width: 430px) {
+  .wco-starts { grid-template-columns: 1fr; gap: 0; }
+  .wco-when { margin-top: 3px; }
+  .wco-when.wco-same { display: none; }
+}
+
+/* ---- timeline ---- */
+.wco-tiles { display: flex; gap: 6px; margin-bottom: 6px; }
+.wco-tile { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; padding: 6px; border: 1px solid var(--SmartThemeBorderColor); border-radius: 10px; cursor: pointer; }
+:where(.wco-tile) { background-color: var(--wco-surface); }
+:where(.wco-tile:hover) { background-color: var(--wco-hover); }
+.wco-tile > .wco-av { width: 34px; }
+.wco-tile-n { font-weight: 700; }
+.wco-tile-r { font-size: calc(var(--mainFontSize) * 0.8); color: var(--SmartThemeEmColor); }
+/* Year headings are plain dividers: no background, not sticky, no negative margins. The toolbar's year pill carries the "where am I" context, so nothing has to paint over the scrolling list and try to match the drawer's (possibly glass) surface. */
+.wco-yhead { display: flex; align-items: center; gap: 10px; margin: 22px 0 12px; font-size: calc(var(--mainFontSize) * 0.95); line-height: 1.2; font-weight: 700; letter-spacing: .14em; }
+.wco-yhead::after { content: ""; flex: 1; height: 1px; background-color: var(--wco-line); }
+.wco-tiles + .wco-yhead { margin-top: 14px; }
+.wco-ybody { position: relative; padding: 0 0 4px 58px; }
+/* The line stops at the last entry's avatar (the build sets --wco-tail per year after render, filter and resize). */
+.wco-ybody::before { content: ""; position: absolute; left: 27px; top: 2px; bottom: var(--wco-tail, 0px); width: 2px; background-color: var(--wco-line); }
+.wco-month { position: relative; margin: 10px 0; font-size: calc(var(--mainFontSize) * 0.87); line-height: 20px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
+.wco-month:first-child { margin-top: 2px; }
+.wco-ring { position: absolute; left: -39px; top: 1px; width: 18px; height: 18px; border-radius: 50%; border: 3px solid var(--SmartThemeBodyColor); background-color: var(--SmartThemeBlurTintColor); box-shadow: 0 0 0 3px var(--SmartThemeBlurTintColor); }
+.wco-entry { position: relative; min-height: var(--wco-tl-av-h); margin-bottom: 13px; border-radius: 10px; transition: background-color .4s, box-shadow .4s; }
+.wco-entry.wco-start { cursor: pointer; }
+.wco-flash { background-color: var(--wco-hover) !important; box-shadow: 0 0 0 6px var(--wco-hover); }
+.wco-entry > .wco-av { position: absolute; left: -51px; top: 0; z-index: 2; width: var(--wco-tl-av-w); height: var(--wco-tl-av-h); aspect-ratio: auto; }
+.wco-entry.wco-has-alt > .wco-av { border: 2px solid var(--SmartThemeQuoteColor); }
+.wco-entry > .wco-av.wco-forked { border: 2px solid var(--SmartThemeBodyColor); box-shadow: 0 0 0 3px color-mix(in srgb, var(--SmartThemeBodyColor) 25%, transparent); }
+.wco-name { font-weight: 700; font-size: calc(var(--mainFontSize) * 0.97); line-height: 1.2; }
+.wco-desc { margin-top: 2px; font-size: calc(var(--mainFontSize) * 0.85); line-height: 1.38; color: var(--SmartThemeEmColor); }
+.wco-go { float: right; margin-top: 4px; font-size: calc(var(--mainFontSize) * 0.7); color: var(--SmartThemeEmColor); }
+.wco-tag { display: inline-flex; align-items: center; gap: 5px; margin: 5px 6px 0 0; padding: 2px 9px; border: 1px solid; border-radius: 15px; font-size: calc(var(--mainFontSize) * 0.77); cursor: pointer; user-select: none; }
+.wco-tag b { font-size: calc(var(--mainFontSize) * 0.66); letter-spacing: .06em; }
+.wco-tag.wco-alt { color: var(--wco-or); border-color: color-mix(in srgb, var(--SmartThemeQuoteColor) 45%, transparent); background-color: color-mix(in srgb, var(--SmartThemeQuoteColor) 10%, transparent); }
+.wco-tag.wco-chain { color: var(--wco-chain); border-color: color-mix(in srgb, var(--wco-chain) 45%, transparent); background-color: color-mix(in srgb, var(--wco-chain) 9%, transparent); }
+.wco-fork { position: relative; margin-top: 8px; padding-left: 22px; }
+.wco-fork::before { content: ""; position: absolute; left: 4px; top: -6px; height: calc(100% - 26px); border-left: 2px solid var(--SmartThemeBodyColor); }
+.wco-altc { position: relative; margin-bottom: 8px; padding: 7px 10px 8px; border: 1px solid var(--SmartThemeBorderColor); border-radius: 10px; cursor: pointer; transition: background-color .4s, box-shadow .4s; }
+:where(.wco-altc) { background-color: var(--wco-surface); }
+:where(.wco-altc:hover) { background-color: var(--wco-hover); }
+.wco-altc::before { content: ""; position: absolute; left: -19px; top: -8px; width: 16px; height: 26px; border-left: 2px solid var(--SmartThemeBodyColor); border-bottom: 2px solid var(--SmartThemeBodyColor); border-bottom-left-radius: 12px; }
+.wco-altc-t { font-weight: 700; font-size: calc(var(--mainFontSize) * 0.87); }
+.wco-altc-t i { float: right; margin-top: 3px; font-size: calc(var(--mainFontSize) * 0.7); color: var(--SmartThemeEmColor); }
+.wco-altc-d { margin-top: 1px; font-size: calc(var(--mainFontSize) * 0.85); line-height: 1.38; color: var(--SmartThemeEmColor); }
+.wco-entry.wco-cont-next::after { content: ""; position: absolute; left: -32px; top: var(--wco-tl-av-h); bottom: -13px; z-index: 1; width: 4px; border-radius: 2px; background-color: var(--wco-chain); box-shadow: 0 0 6px color-mix(in srgb, var(--wco-chain) 45%, transparent); }
+.wco-junction { position: absolute; left: -37px; top: 20px; z-index: 2; width: 14px; height: 14px; transform: rotate(45deg); border: 2px solid var(--wco-mirror); background-color: var(--SmartThemeBlurTintColor); }
+.wco-branch { position: relative; margin-left: 6px; padding: 8px 10px 9px 52px; border: 1px dashed color-mix(in srgb, var(--wco-mirror) 60%, transparent); border-radius: 10px; background-image: linear-gradient(135deg, color-mix(in srgb, var(--wco-mirror) 12%, transparent), color-mix(in srgb, var(--wco-mirror) 4%, transparent)); cursor: pointer; }
+.wco-branch::before { content: ""; position: absolute; left: -37px; top: 25px; width: 36px; border-top: 2px dashed var(--wco-mirror); }
+.wco-branch > .wco-av { position: absolute; left: 8px; top: 8px; width: 36px; transform: scaleX(-1); border: 2px solid var(--wco-mirror); filter: saturate(.6) hue-rotate(180deg); }
+.wco-mlab { font-size: calc(var(--mainFontSize) * 0.66); letter-spacing: .14em; font-weight: 700; color: var(--wco-mirror); }
+.wco-branch .wco-name { color: color-mix(in srgb, var(--wco-mirror) 65%, var(--SmartThemeBodyColor)); }
+.wco-end { margin: 18px 0 6px; text-align: center; font-size: calc(var(--mainFontSize) * 0.87); font-style: italic; color: var(--SmartThemeEmColor); }
+
+/* ---- mounting: core's character list and its header stay in the DOM (core code reads them), hidden ---- */
+body.wco-on #charListFixedTop,
+body.wco-on #rm_print_characters_block,
+body.wco-on #HotSwapWrapper,
+body.wco-on #rm_print_characters_pagination,
+body.wco-on #favorite_button { display: none !important; }
+.wco-chars { padding: 5px 5px 0; }
+
+/* ---- hiding (edit mode) ---- */
+.wco-hideb { position: absolute; top: 8px; left: 7px; width: 20px; height: 20px; border-radius: 50%; display: none; align-items: center; justify-content: center; background-color: var(--black50a); color: var(--SmartThemeBodyColor); font-size: 10px; cursor: pointer; box-shadow: 0 1px 4px var(--black50a); }
+.wco-editing .wco-hideb { display: flex; }
+.wco-lr .wco-hideb { top: 30px; left: 36px; width: 18px; height: 18px; font-size: 9px; }
+.wco-editing .wco-hidden > .wco-av { opacity: .35; filter: grayscale(1); }
+.wco-editing .wco-hidden .wco-n, .wco-editing .wco-hidden .wco-lr-name { opacity: .5; text-decoration: line-through; }
+.wco-editing .wco-hidden .wco-hideb { background-color: var(--SmartThemeBodyColor); color: var(--SmartThemeBlurTintColor); }
+.wco-empty { padding: 12px 4px; text-align: center; }
+.wco-entry:focus-visible, .wco-altc:focus-visible, .wco-branch:focus-visible, .wco-ct:focus-visible, .wco-lr:focus-visible, .wco-tile:focus-visible { outline: 2px solid var(--SmartThemeQuoteColor); outline-offset: 2px; }

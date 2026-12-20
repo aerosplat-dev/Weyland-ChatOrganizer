@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const SKIPPED_DIRECTORIES = new Set(['test', 'docs', 'node_modules', '.git']);
+const SKIPPED_DIRECTORIES = new Set(['test', 'docs', 'node_modules', '.git', '.claude']);
 
 function sourceFiles(dir) {
     const files = [];
