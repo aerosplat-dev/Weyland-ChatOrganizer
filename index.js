@@ -3,12 +3,16 @@
 import { deleteCharacterChatByName, renameGroupOrCharacterChat, setActiveCharacter, updateRemoteChatName } from '/script.js';
 import { deleteGroupChatByName } from '/scripts/group-chats.js';
 import { openWelcomeScreen } from '/scripts/welcome-screen.js';
+import { deleteWorldInfo, selected_world_info, world_info, world_names } from '/scripts/world-info.js';
 
 import { greetingsOf } from './lib/cards.js';
+import { createChatFileWriter } from './lib/chatFileWriter.js';
+import { openChatLinks, setOpenChatBook } from './lib/chatLinks.js';
 import { cleanPreview } from './lib/chatList.js';
 import { createDataMaidClient } from './lib/dataMaidClient.js';
 import { createChatsApi } from './lib/existingChats.js';
 import { openRestoredChat } from './lib/openChat.js';
+import { collectFamily, describeRename, renameChatWithBook } from './lib/rename.js';
 import { createRestoreQueue, restoreSnapshot } from './lib/restore.js';
 import { createSessionManager } from './lib/sessionManager.js';
 import { applyFirstRun, assistantLockTarget, getSettings } from './lib/settings.js';
@@ -18,6 +22,7 @@ import { buildDocEntries, extractDocItems, TIMELINE_DOC_URL } from './lib/timeli
 import { openBackupBrowser } from './lib/ui/browserPopup.js';
 import { createCharPanel } from './lib/ui/charPanel.js';
 import { createChatPanel } from './lib/ui/chatPanel.js';
+import { el } from './lib/ui/dom.js';
 import { createSettingsPanel } from './lib/ui/settingsPanel.js';
 import { isLightTheme } from './lib/ui/theme.js';
 
@@ -456,26 +461,215 @@ async function openListedChat(chat) {
 }
 
 async function renameListedChat(chat) {
+    if (chat.isGroup) await renameGroupChatPlain(chat.key, chat.file);
+    else await renameCharacterChat(chat.key, chat.file);
+}
+
+// ---------------------------------------------------------------- chat rename with its memory book (design §9)
+
+const chatFiles = createChatFileWriter({ fetchImpl, getRequestHeaders });
+let renaming = false;
+let generating = false;
+
+/** Whether this character chat is the one open right now. */
+function isOpenChat(avatar, file) {
     const context = getContext();
-    const input = await context.callGenericPopup(t('Enter the new name for this chat:'), context.POPUP_TYPE.INPUT, chat.file);
-    if (!input || typeof input !== 'string' || input.trim() === chat.file) return;
-    const newName = input.trim();
+    return !context.groupId && context.characters[context.characterId]?.avatar === avatar && context.getCurrentChatId() === file;
+}
+
+/** LTM has no API; its chip is the only visible sign that it's writing a memory for the open chat. */
+function ltmIsWriting() {
+    const chip = document.getElementById('wlm-chip');
+    return Boolean(chip && !chip.classList.contains('wlm-chip-hidden') && /generating|drafting/i.test(chip.textContent ?? ''));
+}
+
+/** @param {string} avatar @param {string[]} files */
+async function chatFilesExist(avatar, files) {
+    const names = new Set((await chatsApi.listChatFiles(avatar)).map((n) => n.replace(/\.jsonl$/, '')));
+    return files.map((f) => names.has(f));
+}
+
+/** The real I/O for lib/rename.js, for one character's chats. */
+function renameIO(avatar) {
+    return {
+        readLinks: async (file) => (isOpenChat(avatar, file) ? openChatLinks(getContext) : chatFiles.readLinks(avatar, file)),
+        renameFile: async (file, newName) => {
+            const context = getContext();
+            let newFile;
+            if (isOpenChat(avatar, file)) {
+                await context.renameChat(file, newName); // core renames and reloads the open chat
+                newFile = getContext().getCurrentChatId();
+                if (!newFile || newFile === file) throw new Error('rename');
+            } else {
+                const response = await fetchImpl('/api/chats/rename', {
+                    method: 'POST',
+                    headers: getRequestHeaders(),
+                    body: JSON.stringify({ is_group: false, avatar_url: avatar, original_file: `${file}.jsonl`, renamed_file: `${newName}.jsonl` }),
+                });
+                const body = await response.json().catch(() => null);
+                if (!response.ok || !body?.ok) throw new Error('rename');
+                newFile = String(body.sanitizedFileName || newName);
+                const characterId = findCharacterId(avatar);
+                // Move the character's current-chat pointer only if it pointed at this chat (unlike core's welcome rename).
+                if (characterId >= 0 && context.characters[characterId].chat === file) await updateRemoteChatName(characterId, newFile);
+            }
+            const [hasNew, hasOld] = await chatFilesExist(avatar, [newFile, file]);
+            if (!hasNew || hasOld) throw new Error('verify');
+            return newFile;
+        },
+        bookExists: async (name) => {
+            await getContext().updateWorldInfoList();
+            return world_names.includes(name);
+        },
+        copyBook: async (from, to) => {
+            const context = getContext();
+            const data = await context.loadWorldInfo(from);
+            if (!data) throw new Error('load');
+            await context.saveWorldInfo(to, structuredClone(data), true); // a clone: core's cache holds the original
+            await context.updateWorldInfoList();
+            if (!world_names.includes(to)) throw new Error('verify');
+        },
+        deleteBook: (name) => deleteWorldInfo(name),
+        setChatKeys: async (file, changes) => {
+            if (isOpenChat(avatar, file)) {
+                if ('main_chat' in changes) throw new Error('open');
+                await setOpenChatBook(getContext, changes.world_info ?? null);
+            } else {
+                await chatFiles.setHeaderKeys(avatar, file, changes);
+            }
+        },
+        renameChildLink: (parentFile, oldName, newName) => chatFiles.renameChildLink(avatar, parentFile, oldName, newName),
+        isOpen: (file) => isOpenChat(avatar, file),
+        moveLtmState: (oldId, newId) => {
+            const ltm = getContext().extensionSettings['Weyland-LTM'];
+            if (!ltm || typeof ltm !== 'object') return;
+            let moved = false;
+            for (const key of ['__chatState', '__drafts']) {
+                const map = ltm[key]; // mutated in place: LTM holds a live reference to this object
+                if (map && typeof map === 'object' && Object.hasOwn(map, oldId)) {
+                    map[newId] = map[oldId];
+                    delete map[oldId];
+                    moved = true;
+                }
+            }
+            if (moved) getContext().saveSettingsDebounced();
+        },
+        bookkeeping: (oldBook, newBook) => {
+            // Mirror core's World Info rename: the global selection and character lore lists follow the name.
+            if (selected_world_info.includes(oldBook) && !selected_world_info.includes(newBook)) selected_world_info.push(newBook);
+            for (const lore of world_info.charLore ?? []) {
+                if (Array.isArray(lore.extraBooks) && lore.extraBooks.includes(oldBook)) lore.extraBooks = [...lore.extraBooks.filter((b) => b !== oldBook), newBook];
+            }
+            getContext().saveSettingsDebounced();
+        },
+    };
+}
+
+/** @returns {Promise<{newName: string, renameBook: boolean}|null>} */
+async function askRename(file, description) {
+    const context = getContext();
+    const content = el('div', { className: 'wco-rename' }, el('div', { text: t('Enter the new name for this chat:') }));
+    if (description.ownBook && description.sharing) {
+        content.append(el('div', { className: 'wco-rename-note', text: `${description.sharing} ${t('branches/checkpoints use this book. They\'ll be updated to stay connected.')}` }));
+    }
+    const customInputs = description.ownBook ? [{ id: 'wco_rename_book', label: t('Also rename its memory book'), defaultState: true, type: 'checkbox' }] : null;
+    const popup = new context.Popup(content, context.POPUP_TYPE.INPUT, file, { customInputs, okButton: t('Rename') });
+    const value = await popup.show();
+    if (typeof value !== 'string' || !value.trim() || value.trim() === file) return null;
+    return { newName: value.trim(), renameBook: Boolean(popup.inputResults?.get('wco_rename_book')) };
+}
+
+function reportRename(report) {
+    const book = report.book;
+    const notes = [];
+    if (book.status === 'renamed') notes.push(`${t('Its memory book is now')} ${book.to}.`);
+    if (book.status === 'name-taken') notes.push(`${t('A book named')} ${book.to} ${t('already exists, so the memory book kept its name.')}`);
+    if (book.status === 'copy-failed' || book.status === 'rolled-back') notes.push(t('The memory book couldn\'t be renamed; every chat still uses it under its old name.'));
+    if (book.status === 'split') notes.push(`${t('The memory book was only partly moved:')} ${book.kept.map((k) => `${k.file} → ${k.book}`).join('; ')}`);
+    if (report.nav.failed.length) notes.push(`${t('Couldn\'t update the branch/checkpoint links in:')} ${report.nav.failed.join(', ')}`);
+    if (report.nav.skipped.length) notes.push(`${t('Skipped the open chat:')} ${report.nav.skipped.join(', ')}`);
+    const warn = ['split', 'copy-failed', 'rolled-back', 'name-taken'].includes(book.status) || report.nav.failed.length || report.nav.skipped.length;
+    toastr[warn ? 'warning' : 'success'](`${t('Chat renamed to')} ${report.newFile}. ${notes.join(' ')}`.trim(), MODULE_NAME, warn ? { timeOut: 15000 } : undefined);
+}
+
+/** One rename for both entry points: the home-screen row and the ☰ item. */
+async function renameCharacterChat(avatar, file) {
+    if (renaming) return;
+    let attempted = false;
     try {
-        if (chat.isGroup) {
-            await renameGroupOrCharacterChat({ groupId: chat.key, oldFileName: chat.file, newFileName: newName, loader: false });
-        } else {
-            const characterId = findCharacterId(chat.key);
-            if (characterId < 0) return;
-            const wasCurrent = context.characters[characterId].chat === chat.file;
-            await renameGroupOrCharacterChat({ characterId: String(characterId), oldFileName: chat.file, newFileName: newName, loader: false });
-            // Keep the character's current chat pointing at this file only if it already did.
-            if (wasCurrent) await updateRemoteChatName(characterId, newName);
+        renaming = true;
+        if (isOpenChat(avatar, file) && (generating || ltmIsWriting())) {
+            toastr.warning(t('Wait until the reply or the memory being written is finished, then rename.'), MODULE_NAME);
+            return;
         }
-        toastr.success(t('Chat renamed.'), MODULE_NAME);
+        const io = renameIO(avatar);
+        const links = await io.readLinks(file);
+        const { family } = await collectFamily(file, links, io.readLinks);
+        const description = describeRename(file, links, family, (name) => world_names.includes(name));
+        const answer = await askRename(file, description);
+        if (!answer) return;
+        attempted = true;
+        const report = await renameChatWithBook({ file, newName: answer.newName, renameBook: answer.renameBook, links, family, io });
+        reportRename(report);
+    } catch {
+        toastr.error(t('The chat couldn\'t be renamed.'), MODULE_NAME);
+    } finally {
+        renaming = false;
+        if (attempted) await refreshWelcome();
+    }
+}
+
+/** Group chats keep core's plain rename: memory books cover character chats only. */
+async function renameGroupChatPlain(groupId, file) {
+    const context = getContext();
+    const input = await context.callGenericPopup(t('Enter the new name for this chat:'), context.POPUP_TYPE.INPUT, file);
+    if (typeof input !== 'string' || !input.trim() || input.trim() === file) return;
+    try {
+        if (context.groupId === groupId && context.getCurrentChatId() === file) await context.renameChat(file, input.trim());
+        else await renameGroupOrCharacterChat({ groupId, oldFileName: file, newFileName: input.trim(), loader: false });
     } catch {
         toastr.error(t('The chat couldn\'t be renamed.'), MODULE_NAME);
     }
     await refreshWelcome();
+}
+
+/** The ☰ menu's "Rename chat" item, next to "Manage chat files" (design §9). */
+function installMenuItem() {
+    const menu = document.getElementById('options');
+    if (!menu) return;
+    // No id on purpose: core binds its option switch to '#options [id]'.
+    const item = el('a', { className: 'wco-menu-rename displayNone' },
+        el('i', { className: 'fa-lg fa-solid fa-pen-to-square', attrs: { 'aria-hidden': 'true' } }), el('span', { text: t('Rename chat') }));
+    item.addEventListener('click', () => {
+        // Close the menu through its own button so core's visibility flag stays in sync.
+        if ($('#options').is(':visible')) $('#options_button').trigger('click');
+        if (item.classList.contains('disabled')) return;
+        const context = getContext();
+        const file = context.getCurrentChatId();
+        if (!file) return;
+        if (context.groupId) void renameGroupChatPlain(context.groupId, file);
+        else void renameCharacterChat(context.characters[context.characterId]?.avatar, file);
+    });
+    const manage = document.getElementById('option_select_chat');
+    if (manage) manage.after(item);
+    else menu.querySelector('.options-content')?.append(item);
+    const update = () => {
+        item.classList.toggle('displayNone', getContext().getCurrentChatId() === undefined);
+        item.classList.toggle('disabled', generating);
+    };
+    const { eventSource, eventTypes } = getContext();
+    eventSource.on(eventTypes.CHAT_CHANGED, update);
+    eventSource.on(eventTypes.GENERATION_STARTED, () => {
+        generating = true;
+        update();
+    });
+    for (const event of [eventTypes.GENERATION_ENDED, eventTypes.GENERATION_STOPPED]) {
+        eventSource.on(event, () => {
+            generating = false;
+            update();
+        });
+    }
+    update();
 }
 
 async function deleteListedChat(chat) {
@@ -510,6 +704,7 @@ async function init() {
 
     mountPanel();
     mountSettings();
+    installMenuItem();
     markLight();
     new MutationObserver(() => markLight()).observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'class'] });
 
