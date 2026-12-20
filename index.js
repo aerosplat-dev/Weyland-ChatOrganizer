@@ -1006,6 +1006,8 @@ async function reconcileOpenChat({ dialogs = true } = {}) {
                 const moved = followMoves(book);
                 if (moved) {
                     await setOpenChatBook(getContext, moved); // a stale save brought back the old name
+                    const movedData = await context.loadWorldInfo(moved);
+                    if (movedData && stillOn(open, moved)) setOpenChatSnapshot(getContext, makeSnapshot(moved, movedData, Date.now()));
                     setEntry(links(), open.avatar, open.file, { book: moved, parent: chatLinks.mainChat, managed: true });
                     context.saveSettingsDebounced();
                     toastr.info(`${t('This chat\'s memory book was renamed; it now uses')} ${moved}.`, MODULE_NAME);
