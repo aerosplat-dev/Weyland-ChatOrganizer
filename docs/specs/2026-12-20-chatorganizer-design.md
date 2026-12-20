@@ -25,7 +25,8 @@ It is built by extending and renaming **Weyland-BackupBrowser** (`aerosplat-dev/
 ## 2. Goals, non-goals, anti-goals
 
 **Goals**
-- **Character panel:** replace core's character list in the right drawer with a cleaner panel. It has three views (grid, list, timeline), pins instead of favourites, search, and sorting.
+- **Character panel:** replace core's character list in the right drawer with a cleaner panel. It has three views (grid, list, timeline), pins instead of favourites, hiding, search, and sorting.
+- **Assistant:** core's default assistant card is hidden, and Kressa is locked as the system assistant (§6).
 - **Automatic placement:** new and updated characters from the Downloader appear in the list and timeline automatically, in the right place. A manual Rebuild button backs this up.
 - **Home-screen chat panel:** replace Recent Chats with a sortable chat panel that can be grouped by character and that opens the backup browser.
 - **Chat rename:** reachable from the ☰ menu inside a chat and from the home-screen chat list. It takes the chat's LTM book along when the player chooses, plus any branches and checkpoints.
@@ -74,14 +75,21 @@ It is built by extending and renaming **Weyland-BackupBrowser** (`aerosplat-dev/
 
 ## 5. Identity and migration
 
-- **Rename:** the folder, repo, `manifest.json` `display_name` ("Weyland Chat Organizer"), `homePage`, and the `MODULE_NAME` storage key.
+- **Rename (done 2026-12-20):**
+  - the operator renamed the GitHub repo to `aerosplat-dev/Weyland-ChatOrganizer`;
+  - the local folder is `Weyland-ChatOrganizer`, with the remote updated;
+  - `display_name` "Weyland Chat Organizer", `homePage` and the README title are on branch `rename-chatorganizer` (commit cb79d96), ready to fast-forward into `main`.
+- **Left for the build:** the `MODULE_NAME` storage key and code identifiers (`LOG_PREFIX`, `wbb-` classes, `openBackupBrowser`).
 - **Migration:** on first load, copy BackupBrowser's settings (if any) into the new key. Keep BackupBrowser's restored-chat bookkeeping.
 - **Version and author:** `version` 2.0.0, `author` weyland-tavern, `auto_update: false`, `minimum_client_version` 1.13.3.
-- **Old folder:** the builder decides how the folder rename reaches installs. Old `Weyland-BackupBrowser` folders must not load alongside the new one, because the Backups button would appear twice. Ask the operator how they distribute.
+- **Installs:** the operator's account is the only install (operator, 2026-12-20), renamed in place. No old-folder handling or farewell release is needed.
 
 ## 6. Character panel (right drawer)
 
 It replaces the display of core's `#rm_characters_block` list. Core's elements stay in the DOM, hidden, because core code depends on them.
+- **Core's header goes too:** hide all of `#charListFixedTop` with Streamlined on or off. That covers Create character, Import from file, Import from URL, New group, sort, search, pagination, the grid toggle and bulk edit.
+  - **Why (operator, 2026-12-20):** Weyland's roster is locked. Characters are made and released by the devs and installed only through the Downloader; community characters arrive as World Info books. So these buttons are unused chuff.
+  - Only Streamlined's stylesheet touches this header today; no extension injects into it.
 - **Never reuse `.character_select`:** core binds clicks to it.
 - **Prefix every class `wco-`:** core styles a global `.tag`.
 
@@ -90,8 +98,8 @@ It replaces the display of core's `#rm_characters_block` list. Core's elements s
 2. **Toolbar:**
    - a three-way view switch: grid, list, timeline;
    - the **sort pill** (grid and list) or the **year pill** (timeline);
-   - the **pin-edit** button, hidden in timeline view.
-3. **Edit bar:** shown only while editing pins, with "Done".
+   - the **edit** button (pins and hiding), hidden in timeline view.
+3. **Edit bar:** shown only while editing, with "Done".
 4. **Scrolling body.**
 
 **Sort:** Name, Updated (`date_added`) or Tokens (`data_size`), each ascending or descending.
@@ -106,15 +114,35 @@ It replaces the display of core's `#rm_characters_block` list. Core's elements s
 
 **Click a character:** opens its latest chat, or a new one, as core does.
 
-**Group chats:** hidden by default. An extension setting turns them on.
+**Group chats:** hidden by default. An extension setting turns them on. Group chats are experimental and not officially supported on Weyland (operator), so they get listing only: no memory-book handling (§9–§13).
 
 **Pins**
-- **Editing:** the pin button enters edit mode. Tapping a card toggles its pin, and Done saves. The order is frozen while editing so cards don't jump.
+- **Editing:** the edit button enters edit mode. Tapping a card toggles its pin, and Done saves. The order is frozen while editing so cards don't jump.
 - **Look:** a gold outline on the avatar, the name in gold (core's favourite colour, `--golden`), and a thumbtack. Pin badges show only while editing.
 - **Light themes:** gold switches to darker variants (§14).
 - **Storage:** `extension_settings[MODULE].pins = { [avatarFile]: true }`.
 - **First run:** a one-time import of every card's existing `fav` star. The operator has 34 favourites today.
 - **Core's star:** hidden in the character editor (CSS on `#favorite_button`).
+
+**Hiding** (operator, 2026-12-20)
+- **What it does:** a hidden character leaves the grid, list and timeline, including its timeline starts. Cross-character links that point at a hidden start are dropped.
+- **Editing:** the same edit mode as pins (my call). Each card shows a small eye-slash toggle beside the pin.
+  - While editing, hidden characters appear dimmed with an eye-slash, so they can be unhidden.
+  - A character can be pinned or hidden, not both: hiding removes the pin.
+  - The edit bar shows "N hidden".
+- **Search:** finds hidden characters only while editing.
+- **Scope** (my call): only this panel. The home-screen chat panel still lists a hidden character's chats, because those are the player's own data. Core, other extensions and the card files are untouched.
+- **Storage:** `extension_settings[MODULE].hidden = { [avatarFile]: true }`, the same stale-tab exposure as pins (§3).
+- **Default:** on first run, seed it with core's default assistant card, `default_Assistant.png` (the default name in core's `welcome-screen.js`), so it's hidden whenever it exists.
+  - It exists on accounts upgraded from stock SillyTavern, not on the operator's.
+  - A one-time seed marker means a player who unhides it isn't overruled.
+
+**Kressa locked as the system assistant** (operator, 2026-12-20)
+- **Core's mechanism:** Weyland's fork removed core's home-screen assistant feature (the Temporary Chat button and the assign-assistant actions). What remains is the account-storage key `assistant`, read by `getPermanentAssistantAvatar()`. Without a stored value it falls back to `default_Assistant.png`. Core uses it today only for the "assistant" badge in its own character list, and keeps it in sync when the card is renamed.
+- **The lock:** on `APP_READY` and every `CHARACTER_PAGE_LOADED`, find the one card named exactly `Kressa`. If the key isn't her avatar file, set it through `getContext().accountStorage`.
+  - **If Kressa isn't installed yet:** do nothing until she is. Core clears a value whose card is missing.
+  - **No UI to change it:** Weyland has none, and the extension adds none.
+- **Panel:** Kressa keeps her "Assistant" tile and label. The lock keeps core's own notion in step, for any core or Weyland feature that reads it later.
 
 **Grid view:** cards with the avatar and the name under it.
 - Square, rounded and rectangular avatar styles get 2:3 portrait cards; the round style gets circles.
@@ -373,7 +401,7 @@ Default-named chats (`Name - YYYY-MM-DD@HHhMMmSSs`) show "Started Dec 12, 7:40 P
    - **Closing:** close the menu through `#options_button` so core's visibility flag stays in sync.
    - **Visibility:** shown only while a chat is open.
    - **Generating:** disabled while a reply is generating.
-   - **Groups:** see the open question on group chats (§18).
+   - **Groups:** in a group chat the item does core's plain rename, with no book toggle or link handling. Memory-book handling is for character chats only (operator, 2026-12-20).
 2. **Home-screen chat list:** the row's Rename button.
 
 **Dialog:** core `Popup`, type INPUT, prefilled with the current name (reusing core's `chatRename` template text), plus `customInputs`:
@@ -422,7 +450,7 @@ Default-named chats (`Name - YYYY-MM-DD@HHhMMmSSs`) show "Started Dec 12, 7:40 P
 
 ## 10. Chat–book registry
 
-A map of chats to their attached LTM book, so delete and rename flows know the links without opening each chat.
+A map of **character** chats to their attached LTM book, so delete and rename flows know the links without opening each chat. Group chats are out of scope (operator): their files have no header, so they can't carry a snapshot, and their metadata lives in the group's JSON.
 
 **Memory book (definition used everywhere: rename toggle, snapshots, restores, delete offers, WI-editor interception, missing-book dialog)** (my call, from the operator's "LTM book" wording):
 - A chat-bound book (`chat_metadata.world_info`) counts as a memory book when **any** of these holds:
@@ -434,7 +462,7 @@ A map of chats to their attached LTM book, so delete and rename flows know the l
 
 **Storage:** `extension_settings[MODULE].links`. It is a **cache**; the chat files' `world_info` stays the source of truth.
 
-**Entry shape (builder):** `{ avatar | groupId, file, book, managed, state }`.
+**Entry shape (builder):** `{ avatar, file, book, managed, state }`.
 - `managed`: the book has the automatic name, or we created it (restores).
 - `state`: `linked` or `restore-pending` (§11). The restore mark in the chat file is the source of truth; this field only caches it.
 
@@ -449,7 +477,7 @@ A map of chats to their attached LTM book, so delete and rename flows know the l
 - **On the open chat's messages:** checkpoints are created without opening. Register the checkpoint and branch names found in the open chat's messages (`extra.bookmark_link` for checkpoints, `extra.branches[]` for branches; core's bookmarks.js) as sharing its book.
 - **Events:**
   - `CHAT_CREATED`: a new chat starts with no book.
-  - `CHAT_DELETED` (fires on every delete path, after deletion; includes character deletion with chats) and `GROUP_CHAT_DELETED`: remove entries.
+  - `CHAT_DELETED` (fires on every delete path, after deletion; includes character deletion with chats): remove entries.
   - Our own renames, restores and deletes update it directly.
 
 **Stale tabs:** a stale-tab overwrite only loses cache entries. They're rebuilt on open, or with "Rebuild links".
@@ -484,7 +512,7 @@ A map of chats to their attached LTM book, so delete and rename flows know the l
 
 **Deleting a chat**
 - **From our chat panel:** one dialog: "Delete <chat>?" plus a checkbox "Also delete its memory book" (shown only when it has an LTM book).
-- **From core's paths** (Manage chat files, `/delchat`, deleting a character with chats): on `CHAT_DELETED` / `GROUP_CHAT_DELETED`, look the chat up in the registry. If it had a book, ask right after: "<chat> had a memory book. Delete it too?" For a character deletion, make it one dialog listing all its books.
+- **From core's paths** (Manage chat files, `/delchat`, deleting a character with chats): on `CHAT_DELETED`, look the chat up in the registry. If it had a book, ask right after: "<chat> had a memory book. Delete it too?" For a character deletion, make it one dialog listing all its books.
 - **Book shared with other chats** (my call): still offer, default **off**, with the warning "N other chats use this book and will lose it". If chosen, detach those chats (closed ones by file write).
 
 **Deleting a book in the World Info editor:** intercept `#world_popup_delete` with a document-level capture listener, then `stopImmediatePropagation`. A capture listener beats core's jQuery handler in all three engines; verified with core's jQuery 3.5.1.
@@ -501,7 +529,7 @@ A map of chats to their attached LTM book, so delete and rename flows know the l
 
 ## 13. Missing book when a chat opens
 
-**When:** on chat open (`CHAT_CHANGED`), if `world_info` names a book not in `world_names`, show a dialog before anything else. LTM would otherwise create a fresh empty book on its next save.
+**When:** on opening a character chat (`CHAT_CHANGED`), if `world_info` names a memory book not in `world_names`, show a dialog before anything else. LTM would otherwise create a fresh empty book on its next save.
 
 **With a snapshot:** "This chat's memory book is missing." The options:
 - **Restore it.** Recreate it under the same name from the snapshot, which is the newest copy in existence: backups are older copies of this same file. The dialog shows the snapshot's date.
@@ -576,7 +604,10 @@ Add `.claude` to the scan's skipped directories, because worktrees live there.
   - summary-source precedence;
   - the "Copy new timeline entries" output shape;
   - sorting and grouping;
-  - default-name formatting.
+  - default-name formatting;
+  - the doc parser and matcher against `timeline-doc-snapshot.json` (80 expected `docTitle` matches, six unmatched future entries, the simulated installs listed in §7.1);
+  - hiding (excluded from every view, shown while editing, hiding removes a pin, the assistant seed and its one-time marker) and the Kressa lock's decision (set, already set, Kressa missing);
+  - rename's branch and checkpoint link updates (`main_chat`, `extra.branches[]`, `extra.bookmark_link`).
 - **Playwright live tests** on Chromium, WebKit and Firefox, against the LAN server (HTTPS, login with CSRF), using `/tempchat` or throwaway chats. Snapshot `settings.json` first, and restore only the keys the test touched. Cover:
   - rename with and without a book, with a branch;
   - delete flows;
@@ -584,6 +615,7 @@ Add `.claude` to the scan's skipped directories, because worktrees live there.
   - the missing-book dialog;
   - restore with and without a snapshot;
   - the ☰ item;
+  - core's panel header hidden and Kressa's assistant key set after a character-list reload;
   - Streamlined on and off;
   - the four themes injected by `page.evaluate` (never through the theme dropdown, which saves).
 - **Browser-only wiring** is the accepted untested area, covered by the live tests. State this in reports.
@@ -610,7 +642,7 @@ Add `.claude` to the scan's skipped directories, because worktrees live there.
 2. Should chat rows follow core's "hide chat avatars" setting, which the Weyland theme turns on? Recommended: follow it.
 3. Grid and list portraits versus core's squares under the square and rounded styles. Recommended: portraits.
 
-**Operator decisions pending from the builder check (2026-12-20):**
-4. **Group chats and memory books.** A group chat file in 1.13.3 has no header: its metadata, including `world_info`, lives in the group's JSON. So a group chat's backups can never carry a book snapshot. Changing a closed group chat's book means saving the whole group object, which also carries `variables`. Proposed: memory-book handling covers character chats only; group chats keep core's plain rename and delete. Group chats are hidden in the panel by default.
-5. **Create character and Import.** The approved panel has no Create character or Import buttons, so with Streamlined UI off there's no way to make or import a character. Streamlined keeps both. Proposed: a small "+" menu in the search row that clicks core's own hidden buttons (`#rm_button_create`, `#character_import_button`, `#external_import_button`, and `#rm_button_group_chats` when group chats are shown). It follows Streamlined: with Streamlined on, show only what Streamlined shows.
-6. **How the rename reaches installs.** Is `Weyland-BackupBrowser` installed anywhere besides the operator's own account? Proposed: rename the GitHub repo to `Weyland-ChatOrganizer`. GitHub redirects the old URL, so existing clones keep updating in their old folder, which works because the extension never hardcodes its folder. The alternative, a new repo, needs a last BackupBrowser release that switches itself off. Renaming the repo is an outward-facing step and waits for the operator's OK.
+**Decided after the builder check (operator, 2026-12-20):**
+4. **Group chats:** memory-book handling covers character chats only. Group chats are experimental and unsupported; they keep core's plain rename and delete.
+5. **Create character and Import:** hidden along with all of core's panel header (§6). The roster comes only from the Downloader.
+6. **Distribution:** the operator's account is the only install. The operator renamed the GitHub repo; the folder, remote and display name are renamed locally (§5).
