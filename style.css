@@ -509,3 +509,11 @@ body.wco-on #favorite_button { display: none !important; }
 .wco-editing .wco-hidden .wco-hideb { background-color: var(--SmartThemeBodyColor); color: var(--SmartThemeBlurTintColor); }
 .wco-empty { padding: 12px 4px; text-align: center; }
 .wco-entry:focus-visible, .wco-altc:focus-visible, .wco-branch:focus-visible, .wco-ct:focus-visible, .wco-lr:focus-visible, .wco-tile:focus-visible { outline: 2px solid var(--SmartThemeQuoteColor); outline-offset: 2px; }
+
+/* ---- welcome screen: the chat panel sits in place of core's Recent Chats (design §8) ---- */
+.welcomePanel.wco-has-panel .welcomeRecent,
+.welcomePanel.wco-has-panel .recentChatsTitle,
+.welcomePanel.recentHidden .wco-panel { display: none !important; }
+.welcomePanel.wco-has-panel .welcomeHeader { justify-content: flex-end; }
+body.hideChatAvatars .wco-panel .wco-chat > .wco-av { display: none; }
+.wco-head .wco-backups { gap: 6px; }

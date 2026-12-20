@@ -1,9 +1,11 @@
 // Core modules are imported by absolute URL on purpose: core's index.html sets <base href="/">,
 // so these are the same module instances core loaded, wherever this extension is installed.
-import { setActiveCharacter } from '/script.js';
+import { deleteCharacterChatByName, renameGroupOrCharacterChat, setActiveCharacter, updateRemoteChatName } from '/script.js';
+import { deleteGroupChatByName } from '/scripts/group-chats.js';
 import { openWelcomeScreen } from '/scripts/welcome-screen.js';
 
 import { greetingsOf } from './lib/cards.js';
+import { cleanPreview } from './lib/chatList.js';
 import { createDataMaidClient } from './lib/dataMaidClient.js';
 import { createChatsApi } from './lib/existingChats.js';
 import { openRestoredChat } from './lib/openChat.js';
@@ -15,8 +17,8 @@ import { buildTimeline } from './lib/timeline/build.js';
 import { buildDocEntries, extractDocItems, TIMELINE_DOC_URL } from './lib/timeline/doc.js';
 import { openBackupBrowser } from './lib/ui/browserPopup.js';
 import { createCharPanel } from './lib/ui/charPanel.js';
+import { createChatPanel } from './lib/ui/chatPanel.js';
 import { isLightTheme } from './lib/ui/theme.js';
-import { installWelcomeButton } from './lib/ui/welcomeButton.js';
 
 export const MODULE_NAME = 'Weyland-ChatOrganizer';
 const LOG_PREFIX = `[${MODULE_NAME}]`;
@@ -310,15 +312,152 @@ function mountPanel() {
     document.body.classList.add('wco-on');
 }
 
+// ---------------------------------------------------------------- home-screen chat panel
+
+const chatPanel = createChatPanel({
+    settings,
+    save: () => getContext().saveSettingsDebounced(),
+    t,
+    onOpen: (chat) => void openListedChat(chat),
+    onRename: (chat) => void renameListedChat(chat),
+    onDelete: (chat) => void deleteListedChat(chat),
+    onBackups: () => void handleOpenBrowser(),
+});
+
+let chatLoad = 0;
+/** Lists every chat (core's /api/chats/recent without a limit), newest data each time the home screen opens. */
+async function loadChats() {
+    const load = ++chatLoad;
+    chatPanel.setData({ loading: true, failed: false });
+    try {
+        const response = await fetchImpl('/api/chats/recent', { method: 'POST', headers: getRequestHeaders(), body: JSON.stringify({}) });
+        if (!response.ok) throw new Error(String(response.status));
+        const data = await response.json();
+        if (load !== chatLoad) return;
+        const context = getContext();
+        const toTime = (value) => {
+            try {
+                const moment = context.timestampToMoment(value);
+                return { ms: moment.isValid() ? moment.valueOf() : 0, long: moment.isValid() ? moment.format('LL LT') : '' };
+            } catch {
+                return { ms: 0, long: '' };
+            }
+        };
+        const byAvatar = new Map(context.characters.map((c) => [c.avatar, c]));
+        const byGroup = new Map((context.groups ?? []).map((g) => [g.id, g]));
+        const chats = [];
+        for (const item of Array.isArray(data) ? data : []) {
+            const isGroup = Boolean(item.group);
+            if (isGroup && !settings.showGroupChats) continue;
+            const owner = isGroup ? byGroup.get(item.group) : byAvatar.get(item.avatar);
+            if (!owner) continue;
+            const time = toTime(item.last_mes);
+            chats.push({
+                file: String(item.file_name).replace(/\.jsonl$/, ''),
+                key: isGroup ? String(owner.id) : String(owner.avatar),
+                isGroup,
+                name: String(owner.name ?? ''),
+                items: Number(item.chat_items) || 0,
+                last: time.ms,
+                longDate: time.long,
+                preview: cleanPreview(item.mes === '[The chat is empty]' || item.mes === '[The message is empty]' ? '' : item.mes),
+                thumb: isGroup ? 'img/five.png' : context.getThumbnailUrl('avatar', owner.avatar),
+            });
+        }
+        const owners = [
+            ...context.characters.map((c) => ({ key: String(c.avatar), name: String(c.name ?? ''), thumb: context.getThumbnailUrl('avatar', c.avatar), date_added: Number(c.date_added) || 0, data_size: Number(c.data_size) || 0 })),
+            ...(settings.showGroupChats ? (context.groups ?? []).map((g) => ({ key: String(g.id), name: String(g.name ?? ''), thumb: 'img/five.png' })) : []),
+        ];
+        chatPanel.setData({ chats, owners, loading: false, failed: false });
+    } catch {
+        if (load !== chatLoad) return;
+        console.warn(`${LOG_PREFIX} The chat list couldn't be loaded.`);
+        chatPanel.setData({ loading: false, failed: true });
+    }
+}
+
+/** Core rebuilds the welcome panel as a new child of #chat each time; mount the chat panel into each one. */
+function installChatPanel(chatElement) {
+    const mount = () => {
+        const panel = chatElement.querySelector(':scope > .welcomePanel');
+        if (!panel || panel.contains(chatPanel.root)) return;
+        const recent = panel.querySelector('.welcomeRecent');
+        if (recent) recent.after(chatPanel.root);
+        else panel.append(chatPanel.root);
+        panel.classList.add('wco-has-panel');
+        markLight();
+        void loadChats();
+    };
+    // Direct children only: the welcome panel is appended straight to #chat, and a subtree
+    // observer would run on every streamed token.
+    new MutationObserver(mount).observe(chatElement, { childList: true });
+    mount();
+}
+
+function findCharacterId(avatar) {
+    return getContext().characters.findIndex((c) => c.avatar === avatar);
+}
+
+async function openListedChat(chat) {
+    try {
+        if (chat.isGroup) await getContext().openGroupChat(chat.key, chat.file);
+        else await openChat({ avatar: chat.key, fileName: chat.file });
+    } catch {
+        toastr.error(t('That chat couldn\'t be opened.'), MODULE_NAME);
+    }
+}
+
+async function renameListedChat(chat) {
+    const context = getContext();
+    const input = await context.callGenericPopup(t('Enter the new name for this chat:'), context.POPUP_TYPE.INPUT, chat.file);
+    if (!input || typeof input !== 'string' || input.trim() === chat.file) return;
+    const newName = input.trim();
+    try {
+        if (chat.isGroup) {
+            await renameGroupOrCharacterChat({ groupId: chat.key, oldFileName: chat.file, newFileName: newName, loader: false });
+        } else {
+            const characterId = findCharacterId(chat.key);
+            if (characterId < 0) return;
+            const wasCurrent = context.characters[characterId].chat === chat.file;
+            await renameGroupOrCharacterChat({ characterId: String(characterId), oldFileName: chat.file, newFileName: newName, loader: false });
+            // Keep the character's current chat pointing at this file only if it already did.
+            if (wasCurrent) await updateRemoteChatName(characterId, newName);
+        }
+        toastr.success(t('Chat renamed.'), MODULE_NAME);
+    } catch {
+        toastr.error(t('The chat couldn\'t be renamed.'), MODULE_NAME);
+    }
+    await refreshWelcome();
+}
+
+async function deleteListedChat(chat) {
+    const context = getContext();
+    const confirmed = await context.callGenericPopup(`${t('Delete this chat?')}\n${chat.file}`, context.POPUP_TYPE.CONFIRM);
+    if (!confirmed) return;
+    try {
+        if (chat.isGroup) {
+            await deleteGroupChatByName(chat.key, chat.file);
+        } else {
+            const characterId = findCharacterId(chat.key);
+            if (characterId < 0) return;
+            await deleteCharacterChatByName(String(characterId), chat.file);
+        }
+        toastr.success(t('Chat deleted.'), MODULE_NAME);
+    } catch {
+        toastr.error(t('The chat couldn\'t be deleted.'), MODULE_NAME);
+    }
+    await refreshWelcome();
+}
+
 // ---------------------------------------------------------------- init
 
 async function init() {
     const context = getContext();
     const chatElement = document.getElementById('chat');
     if (chatElement) {
-        installWelcomeButton({ chatElement, title: t('Chat backups'), onClick: () => void handleOpenBrowser() });
+        installChatPanel(chatElement);
     } else {
-        console.warn(`${LOG_PREFIX} #chat was not found, so the Backups button can't be added.`);
+        console.warn(`${LOG_PREFIX} #chat was not found, so the chat panel can't be shown.`);
     }
 
     mountPanel();
