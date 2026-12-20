@@ -4,7 +4,7 @@ import { test } from 'node:test';
 
 import { academicMonth, greetingsOf, isCustomScenario, lastDate, MONTH_NAMES, parseGreetingHeader } from '../lib/cards.js';
 import { applyFirstRun, assistantLockTarget, getSettings, LEGACY_SETTINGS_KEY, SETTINGS_KEY } from '../lib/settings.js';
-import { buildTimeline } from '../lib/timeline/build.js';
+import { buildTimeline, newTimelineEntries } from '../lib/timeline/build.js';
 import { buildDocEntries, readDocEntry } from '../lib/timeline/doc.js';
 import { resolveTitle } from '../lib/timeline/match.js';
 import { isLightTheme } from '../lib/ui/theme.js';
@@ -140,6 +140,19 @@ test('a newly installed character is placed from the doc, with the doc summary',
     assert.equal(fasti.summarySource, 'doc');
     assert.equal(model.unplaced.length, 0);
     assert.ok(model.diagnostics.newStarts.some((s) => s.name === 'Fasti'));
+});
+
+test('Copy new timeline entries outputs only unbundled starts, in the bundled entry shape', () => {
+    const characters = [...syntheticCharacters(), { chid: 999, name: 'Fasti', avatar: 'Fasti.png', greetings: ['¦¦ Tuesday, Mar 3rd ~ 4:00 PM ~ The Quad ~ (SAPH) ¦¦\n*…*'] }];
+    const model = buildTimeline({ characters, bundled, docEntries, startingYearOf });
+    const entries = newTimelineEntries(model.starts);
+    assert.equal(entries.length, 1);
+    assert.deepEqual(Object.keys(entries[0]).sort(), Object.keys(bundled.entries[0]).filter((k) => k !== 'n').sort());
+    assert.equal(entries[0].character, 'Fasti');
+    assert.equal(entries[0].yearSource, 'doc');
+    assert.equal(entries[0].docTitle, 'Fasti');
+    assert.equal(entries[0].summaryFallback, null);
+    assert.deepEqual(newTimelineEntries(buildTimeline({ characters: syntheticCharacters(), bundled, docEntries, startingYearOf }).starts), []);
 });
 
 // ---------------------------------------------------------------- settings and the assistant lock

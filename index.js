@@ -13,11 +13,12 @@ import { createRestoreQueue, restoreSnapshot } from './lib/restore.js';
 import { createSessionManager } from './lib/sessionManager.js';
 import { applyFirstRun, assistantLockTarget, getSettings } from './lib/settings.js';
 import { createSummaryLoader } from './lib/summaryLoader.js';
-import { buildTimeline } from './lib/timeline/build.js';
+import { buildTimeline, newTimelineEntries } from './lib/timeline/build.js';
 import { buildDocEntries, extractDocItems, TIMELINE_DOC_URL } from './lib/timeline/doc.js';
 import { openBackupBrowser } from './lib/ui/browserPopup.js';
 import { createCharPanel } from './lib/ui/charPanel.js';
 import { createChatPanel } from './lib/ui/chatPanel.js';
+import { createSettingsPanel } from './lib/ui/settingsPanel.js';
 import { isLightTheme } from './lib/ui/theme.js';
 
 export const MODULE_NAME = 'Weyland-ChatOrganizer';
@@ -116,6 +117,8 @@ let bundled = null;
 let docEntries = [];
 let startingYearOf = () => null;
 let refreshTimer = 0;
+/** The last timeline model, for the settings panel's check lists and the copy helper. */
+let lastModel = null;
 
 function save() {
     getContext().saveSettingsDebounced();
@@ -216,7 +219,9 @@ function refreshNow() {
             console.error(`${LOG_PREFIX} The timeline couldn't be built.`);
         }
     }
+    lastModel = model;
     panel.setData({ characters, model });
+    settingsPanel.update({ model, docReadAt: readCachedDoc()?.fetchedAt ?? null });
 }
 
 function scheduleRefresh() {
@@ -310,6 +315,49 @@ function mountPanel() {
     if (list) list.before(panel.root);
     else block.append(panel.root);
     document.body.classList.add('wco-on');
+}
+
+// ---------------------------------------------------------------- settings
+
+const settingsPanel = createSettingsPanel({
+    settings,
+    save: () => getContext().saveSettingsDebounced(),
+    t,
+    onRebuild: async () => {
+        await refreshDoc(true);
+        refreshNow();
+        toastr.success(t('Character list rebuilt.'), MODULE_NAME);
+    },
+    onCopyNewEntries: () => void copyNewEntries(),
+    onGroupChatsChanged: () => {
+        if (chatPanel.root.isConnected) void loadChats();
+    },
+});
+
+async function copyNewEntries() {
+    const entries = lastModel ? newTimelineEntries(lastModel.starts) : [];
+    if (!entries.length) {
+        toastr.info(t('Every start already has a bundled timeline entry.'), MODULE_NAME);
+        return;
+    }
+    const text = JSON.stringify(entries, null, 4);
+    try {
+        await navigator.clipboard.writeText(text);
+        toastr.success(`${entries.length} ${t('new timeline entries copied.')}`, MODULE_NAME);
+    } catch {
+        // No clipboard access (permissions or an insecure origin): show the text to copy by hand.
+        const area = document.createElement('textarea');
+        area.className = 'text_pole wco-copy-area';
+        area.readOnly = true;
+        area.value = text;
+        await getContext().callGenericPopup(area, getContext().POPUP_TYPE.TEXT, '', { wide: true, large: true });
+    }
+}
+
+function mountSettings() {
+    const host = document.getElementById('extensions_settings2');
+    if (host) host.append(settingsPanel.root);
+    else console.warn(`${LOG_PREFIX} #extensions_settings2 was not found, so the settings can't be shown.`);
 }
 
 // ---------------------------------------------------------------- home-screen chat panel
@@ -461,6 +509,7 @@ async function init() {
     }
 
     mountPanel();
+    mountSettings();
     markLight();
     new MutationObserver(() => markLight()).observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'class'] });
 

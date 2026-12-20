@@ -517,3 +517,11 @@ body.wco-on #favorite_button { display: none !important; }
 .welcomePanel.wco-has-panel .welcomeHeader { justify-content: flex-end; }
 body.hideChatAvatars .wco-panel .wco-chat > .wco-av { display: none; }
 .wco-head .wco-backups { gap: 6px; }
+
+/* ---- settings drawer ---- */
+.wco-settings > * + * { margin-top: 8px; }   /* no display here: core toggles .inline-drawer-content */
+.wco-settings .flex-container { gap: 6px; }
+.wco-set-status { font-size: calc(var(--mainFontSize) * 0.9); color: var(--SmartThemeEmColor); }
+.wco-set-check summary { cursor: pointer; }
+.wco-set-list { margin: 4px 0 0; padding-left: 20px; font-size: calc(var(--mainFontSize) * 0.88); }
+.wco-copy-area { width: 100%; min-height: 50vh; }
