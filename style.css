@@ -528,4 +528,3 @@ body.hideChatAvatars .wco-panel .wco-chat > .wco-av { display: none; }
 
 /* ---- rename dialog and the ☰ item ---- */
 .wco-rename-note { margin-top: 6px; font-size: calc(var(--mainFontSize) * 0.9); color: var(--SmartThemeEmColor); }
-#options .wco-menu-rename.disabled { opacity: .5; cursor: not-allowed; }

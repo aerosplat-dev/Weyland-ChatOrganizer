@@ -1,6 +1,6 @@
 // Core modules are imported by absolute URL on purpose: core's index.html sets <base href="/">,
 // so these are the same module instances core loaded, wherever this extension is installed.
-import { deleteCharacterChatByName, renameGroupOrCharacterChat, setActiveCharacter, updateRemoteChatName } from '/script.js';
+import { deleteCharacterChatByName, is_send_press, renameGroupOrCharacterChat, setActiveCharacter, updateRemoteChatName } from '/script.js';
 import { deleteGroupChatByName } from '/scripts/group-chats.js';
 import { openWelcomeScreen } from '/scripts/welcome-screen.js';
 import { deleteWorldInfo, selected_world_info, world_info, world_names } from '/scripts/world-info.js';
@@ -469,7 +469,6 @@ async function renameListedChat(chat) {
 
 const chatFiles = createChatFileWriter({ fetchImpl, getRequestHeaders });
 let renaming = false;
-let generating = false;
 
 /** Whether this character chat is the one open right now. */
 function isOpenChat(avatar, file) {
@@ -546,11 +545,19 @@ function renameIO(avatar) {
             let moved = false;
             for (const key of ['__chatState', '__drafts']) {
                 const map = ltm[key]; // mutated in place: LTM holds a live reference to this object
-                if (map && typeof map === 'object' && Object.hasOwn(map, oldId)) {
-                    map[newId] = map[oldId];
-                    delete map[oldId];
-                    moved = true;
+                if (!map || typeof map !== 'object' || !Object.hasOwn(map, oldId)) continue;
+                const old = map[oldId];
+                const current = map[newId];
+                if (current && typeof current === 'object' && key === '__chatState') {
+                    // Renaming the open chat reloads it, and LTM rebuilds this chat's record from the chat file's
+                    // copy before we get here. Keep the user's overrides from the old record; the newer cursors win.
+                    const oldIsNewer = (Number(old?.coverageAt) || 0) > (Number(current.coverageAt) || 0);
+                    map[newId] = oldIsNewer ? { ...current, ...old } : { ...old, ...current };
+                } else if (!current) {
+                    map[newId] = old;
                 }
+                delete map[oldId];
+                moved = true;
             }
             if (moved) getContext().saveSettingsDebounced();
         },
@@ -602,7 +609,8 @@ async function renameCharacterChat(avatar, file) {
     let attempted = false;
     try {
         renaming = true;
-        if (isOpenChat(avatar, file) && (generating || ltmIsWriting())) {
+        // is_send_press is core's own live flag, the one /continue and /trigger wait on.
+        if (isOpenChat(avatar, file) && (is_send_press || ltmIsWriting())) {
             toastr.warning(t('Wait until the reply or the memory being written is finished, then rename.'), MODULE_NAME);
             return;
         }
@@ -656,32 +664,24 @@ function installMenuItem() {
     item.addEventListener('click', () => {
         // Close the menu through its own button so core's visibility flag stays in sync.
         if ($('#options').is(':visible')) $('#options_button').trigger('click');
-        if (item.classList.contains('disabled')) return;
         const context = getContext();
         const file = context.getCurrentChatId();
         if (!file) return;
-        if (context.groupId) void renameGroupChatPlain(context.groupId, file);
-        else void renameCharacterChat(context.characters[context.characterId]?.avatar, file);
+        if (context.groupId) {
+            if (is_send_press) toastr.warning(t('Wait until the reply is finished, then rename.'), MODULE_NAME);
+            else void renameGroupChatPlain(context.groupId, file);
+            return;
+        }
+        void renameCharacterChat(context.characters[context.characterId]?.avatar, file);
     });
     const manage = document.getElementById('option_select_chat');
     if (manage) manage.after(item);
     else menu.querySelector('.options-content')?.append(item);
     const update = () => {
         item.classList.toggle('displayNone', getContext().getCurrentChatId() === undefined);
-        item.classList.toggle('disabled', generating);
     };
     const { eventSource, eventTypes } = getContext();
     eventSource.on(eventTypes.CHAT_CHANGED, update);
-    eventSource.on(eventTypes.GENERATION_STARTED, () => {
-        generating = true;
-        update();
-    });
-    for (const event of [eventTypes.GENERATION_ENDED, eventTypes.GENERATION_STOPPED]) {
-        eventSource.on(event, () => {
-            generating = false;
-            update();
-        });
-    }
     update();
 }
 
