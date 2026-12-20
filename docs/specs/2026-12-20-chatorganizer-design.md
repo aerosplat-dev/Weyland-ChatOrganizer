@@ -26,6 +26,7 @@ It is built by extending and renaming **Weyland-BackupBrowser** (`aerosplat-dev/
 
 **Goals**
 - **Character panel:** replace core's character list in the right drawer with a cleaner panel. It has three views (grid, list, timeline), pins instead of favourites, search, and sorting.
+- **Automatic placement:** new and updated characters from the Downloader appear in the list and timeline automatically, in the right place. A manual Rebuild button backs this up.
 - **Home-screen chat panel:** replace Recent Chats with a sortable chat panel that can be grouped by character and that opens the backup browser.
 - **Chat rename:** reachable from the ☰ menu inside a chat and from the home-screen chat list. It takes the chat's LTM book along when the player chooses, plus any branches and checkpoints.
 - **Book snapshots:** every chat with an LTM book carries a copy of that book. Every new backup therefore includes it, and restores rebuild it.
@@ -164,13 +165,69 @@ The data and its rules are in `timeline-data.json`. In short:
 
 **Search** filters the timeline in place, hiding months and years left empty.
 
-**Indexing (runtime)**
-- **When:** on every character-list load (startup included), compare each card's greetings with the last index and re-index any card whose greetings changed. Memoize per card by avatar plus a greetings hash. This covers Downloader installs and updates, Repair re-downloads and manual imports. The Downloader's own event only announces pending updates.
-- **What a greeting is:** an index into `[first_mes, ...alternate_greetings]`. Its date comes from the greeting's first line.
-- **Matching the bundled data:** match each greeting to `timeline-data.json` by character plus date (month, day, minutes), not by index, because updates can reorder greetings.
-- **Year source:** bundled data first, then the greeting's `StartingYear` record in quick-reply-ext's `src/scenarios.js` (read-only import, school year only; never read or display other fields), then the greeting's own text ("It's Junior year…").
-- **Greetings missing from the bundle:** shown with the card's date and location ("Sophomore · Oct 31 · Kitchen – Sullivan House") and no summary.
-- **Skipped:** `[CS]` custom-scenario greetings, and characters with no dates. The exceptions are the tiles and Mirror Weyland.
+### 7.1 Keeping the list and timeline current (automatic, plus a manual Rebuild)
+
+New characters and greetings must appear **automatically, in the right place**, whenever the Downloader installs or updates a card. The operator then adds summaries in a follow-up extension update.
+
+**Triggers**
+- **Automatic:** core's `CHARACTER_PAGE_LOADED`.
+  - The Downloader calls core's `getCharacters()` after every install or update (`reloadCharactersAfterDownload`). That reloads the full list and ends in `printCharacters(true)`, which emits the event.
+  - So it covers Downloader installs and updates, Repair re-downloads, manual imports, deletions and startup.
+  - The Downloader's own event only announces *pending* updates, so it's not used.
+  - The event also fires on ordinary list redraws, so debounce it. Only re-index cards whose greetings hash changed, memoized per card by avatar plus that hash.
+- **Manual:** a **Rebuild character list** button in the extension settings. It re-indexes every card, ignoring the memo, and refreshes the grid, list and timeline. It's a safety valve for anything the automatic path missed.
+- **Card data:** `/api/characters/all` returns full cards while `performance.lazyLoadCharacters` is false, which is this deployment's setting. If it's true, fetch the full card only for cards whose shallow data changed.
+
+**What gets indexed:**
+- **A start:** each greeting, an index into `[first_mes, ...alternate_greetings]`. Its date (month, day, time) and location come from the greeting's first line, the scene header.
+- **Skipped:** `[CS]` custom-scenario greetings, and characters with no dates. The exceptions are the tiles and Mirror Weyland, whose placement is in the bundled data.
+
+**Placement (the essential part).** Each start gets a school year and is sorted into the timeline by:
+1. school year (Freshman → Sophomore → Junior → Senior);
+2. academic month (August first, through July);
+3. day;
+4. time;
+5. Weyland's scenario tier;
+6. greeting index.
+
+This is exactly how the bundled data was ordered, so new starts interleave correctly with existing ones.
+
+The school year comes from the first source that has it:
+1. **the bundled data** (`timeline-data.json`, matched below);
+2. **the greeting's `StartingYear` record** in quick-reply-ext's `src/scenarios.js`, a read-only import (read the school year only; never read or display other fields);
+3. **the greeting's own text** ("It's Junior year…").
+
+A start whose year or date can't be found goes in a **"Not yet placed"** group after the last year, before "To be continued...". It is listed in the settings with a count (my call). It is never guessed into a wrong spot.
+
+**Matching the bundled data:** by character plus date (month, day, minutes), not by greeting index, because updates can reorder greetings.
+- A greeting whose text changed but whose date didn't keeps its approved summary.
+- A bundled entry with no matching greeting on the installed card is simply not shown.
+
+**Summary and label for new starts:** the first available source wins.
+1. **The bundled, operator-approved summary.**
+2. **Weyland's scenario switcher**, `quick-reply-ext/src/introTimelines.js` (`INTRO_TIMELINES[character].intros[] = {id, tier, label, description, matches}`), matched to the greeting by its `matches` rule: its `description` as the summary, its `label` as the label. Read-only import.
+3. **The official timeline doc.** Core's home-screen Timeline tab fetches it from the browser (`welcomeinfo.js`); reuse that URL and match the doc's entries by character plus date. Fetch failures are silent.
+4. **Empty.** The row shows the name and date only, and the list view shows "Year · Month" with no text.
+
+Pulled text is stored with its source, so a later bundled summary always replaces it.
+
+**Relations for new starts:** the defaults in `timeline-data.json` apply automatically.
+- A new start of an existing character chains to that character's previous start (teal line or "↑ After" tag).
+- A new character's starts chain among themselves.
+- Cross-character links, OR pairs, switch groups and exceptions come only from bundled data, so new starts get none until the operator ships them.
+
+**Storage:** auto-created entries are kept per device (storage is the builder's choice) and merged with the bundled data at render.
+- They're derived data, rebuilt by Rebuild, so stale-tab overwrites don't matter.
+- The operator's follow-up update ships them in `timeline-data.json`, with summaries and any relations.
+
+**Operator helper** (my call): a **Copy new timeline entries** button in the settings. It copies, as JSON in `timeline-data.json`'s entry shape, every start that has no bundled entry: placement, label and pulled text with its source, and an empty `summary`. It's ready to paste into the next update.
+
+**Settings panel:** an inline drawer in `#extensions_settings2` using native classes. It contains:
+- Rebuild character list;
+- Copy new timeline entries;
+- the "Not yet placed" count;
+- Show group chats;
+- Rebuild links (§10).
 
 ## 8. Home-screen chat panel (replaces Recent Chats)
 
@@ -392,6 +449,9 @@ Add `.claude` to the scan's skipped directories, because worktrees live there.
   - the rename step planner, including partial-failure rollback;
   - snapshot hash and refresh decisions;
   - timeline indexing (date parsing, matching to bundled data, year sources, chains, OR pairs, switch groups);
+  - placement order, including a new greeting landing between existing starts and the "Not yet placed" fallback;
+  - summary-source precedence;
+  - the "Copy new timeline entries" output shape;
   - sorting and grouping;
   - default-name formatting.
 - **Playwright live tests** on Chromium, WebKit and Firefox, against the LAN server (HTTPS, login with CSRF), using `/tempchat` or throwaway chats. Snapshot `settings.json` first, and restore only the keys the test touched. Cover:
@@ -411,7 +471,7 @@ Add `.claude` to the scan's skipped directories, because worktrees live there.
 1. **Rename to Chat Organizer**, migration, pins, grid and list views.
 2. **Home-screen chat panel**, Backups move, previews, the registry (§10) and book snapshots (§11, including restore).
 3. **Chat rename** (§9), delete flows (§12), the World Info editor intercepts, and the missing-book dialog (§13).
-4. **Timeline** (§7).
+4. **Timeline** (§7), including automatic indexing, placement, Rebuild and the operator export (§7.1).
 
 ## 18. Left to the builder, and open points
 
