@@ -1,5 +1,5 @@
 {
- "_about": "Chat Organizer timeline data (2026-12-20). Placement of every dated greeting on the installed cards, in timeline order, plus curated relations. Summaries come at runtime from the official Weyland Timeline doc (subpoints b and c); \"docTitle\" is the doc entry each greeting is expected to match (a test fixture for the parser). \"summaryFallback\" is operator-approved text used only where the doc has no entry.",
+ "_about": "Chat Organizer timeline data (2026-12-20). Placement of every dated greeting on the installed cards, in timeline order, plus curated relations. Summaries come at runtime from the official Weyland Timeline doc (subpoints b and c); \"docTitle\" is the doc entry each greeting is expected to match (a test fixture for the parser). \"summaryFallback\" is operator-approved text used only where the doc has no entry. \"summaryOverride\" (optional) is an operator exception that replaces the doc's summary, e.g. two alternatives sharing one doc entry.",
  "tiles": [
   {
    "character": "Kressa",
@@ -969,7 +969,8 @@
    "kind": "alt-switch",
    "label": "Missing",
    "docTitle": "Belle - Fight & Drunken Return",
-   "summaryFallback": null
+   "summaryFallback": null,
+   "summaryOverride": "Belle gets into a fight with you and leaves."
   },
   {
    "n": 61,
@@ -985,7 +986,8 @@
    "kind": "alt-switch",
    "label": "Came Back",
    "docTitle": "Belle - Fight & Drunken Return",
-   "summaryFallback": null
+   "summaryFallback": null,
+   "summaryOverride": "Dash returns Belle to you, drunk."
   },
   {
    "n": 62,

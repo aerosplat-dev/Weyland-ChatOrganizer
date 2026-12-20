@@ -308,6 +308,8 @@ The builder should turn these cases into tests.
 
 **Today's starts with no doc entry** keep their operator-approved text as `summaryFallback`, with `docTitle: null`: Blake's hilltop, Lyris & Vesper Oct 31, Mirror Weyland, and both Loona starts. The doc's wording replaces the v2 hand-condensed summaries everywhere else (operator decision).
 
+**Summary exceptions** (operator decision, 2026-12-20): an entry's optional `summaryOverride` replaces the doc's summary. Used where two alternatives share one doc entry: Belle May 14, "Missing" ("Belle gets into a fight with you and leaves.") and "Came Back" ("Dash returns Belle to you, drunk.").
+
 **Timeline check** (settings, my call): two short lists that tell the operator when an exception or a data update is due.
 - Installed starts with no doc entry.
 - Doc entries that resolved to an installed card but matched no greeting. These are future greetings, or a mismatch needing an exception.

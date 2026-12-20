@@ -216,3 +216,29 @@ test('listRows: an OR goes before a later member of the same group, never before
     assert.deepEqual(listRows([a, b, c]).map((r) => r.kind), ['start', 'start', 'or', 'start']);
     assert.deepEqual(listRows([b]).map((r) => r.kind), ['start']);
 });
+
+test('a curated summary override beats the doc: Belle\'s two May alternatives read differently', () => {
+    const model = buildTimeline({ characters: syntheticCharacters(), bundled, docEntries, startingYearOf });
+    const byN = (n) => model.starts.find((s) => s.n === n);
+    assert.equal(byN(60).label, 'Missing');
+    assert.equal(byN(60).summary, 'Belle gets into a fight with you and leaves.');
+    assert.equal(byN(61).label, 'Came Back');
+    assert.equal(byN(61).summary, 'Dash returns Belle to you, drunk.');
+    assert.equal(byN(60).summarySource, 'bundled');
+});
+
+test('summaryOverride is general: every override wins, every other entry keeps its doc summary', () => {
+    const model = buildTimeline({ characters: syntheticCharacters(), bundled, docEntries, startingYearOf });
+    const plain = buildTimeline({
+        characters: syntheticCharacters(),
+        bundled: { ...bundled, entries: bundled.entries.map(({ summaryOverride, ...e }) => e) },
+        docEntries,
+        startingYearOf,
+    });
+    const plainByN = new Map(plain.starts.map((s) => [s.n, s]));
+    for (const s of model.starts) {
+        const override = bundled.entries.find((e) => e.n === s.n)?.summaryOverride;
+        if (override) assert.equal(s.summary, override, `#${s.n} uses its override`);
+        else assert.equal(s.summary, plainByN.get(s.n)?.summary, `#${s.n} is untouched`);
+    }
+});
