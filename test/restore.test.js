@@ -188,3 +188,19 @@ test('restoreSnapshot reports import network failures as failed', async () => {
         { status: 'failed', reason: 'offline' },
     );
 });
+
+test('restoreSnapshot: a cancelled book question restores nothing; an old backup can carry a copy', async () => {
+    const cancelled = setup();
+    assert.deepEqual(await restoreSnapshot({ ...cancelled.deps, chooseBook: async () => ({ cancel: true }) }), { status: 'cancelled' });
+    assert.ok(!cancelled.calls.some((c) => c[0] === 'fetch'), 'nothing is uploaded');
+
+    const copy = setup();
+    const snapshot = { name: 'Old book', savedAt: 1, hash: 'x', data: { entries: {} } };
+    const result = await restoreSnapshot({ ...copy.deps, chooseBook: async () => ({ book: 'copy', snapshot }) });
+    assert.equal(result.book, 'copy');
+    const uploaded = await copy.calls.find((c) => c[0] === 'fetch')[2].body.get('avatar').text();
+    const header = JSON.parse(uploaded.split('\n')[0]);
+    assert.deepEqual(header.chat_metadata.weyland_chatorganizer_book, snapshot);
+    assert.equal(header.chat_metadata.weyland_chatorganizer_restore.book, 'copy');
+    assert.equal(uploaded.split('\n')[1], VALID.split('\n')[1], 'messages pass through unchanged');
+});

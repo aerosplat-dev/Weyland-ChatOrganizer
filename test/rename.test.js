@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { autoBookName, hasLtmEntries } from '../lib/books.js';
-import { applyChildRename, applyHeaderChanges, linksOf } from '../lib/chatFileWriter.js';
+import { applyChildRename, applyHeaderChanges, createChatFileWriter, linksOf } from '../lib/chatFileWriter.js';
 import { collectRelated, describeRename, renameChatWithBook } from '../lib/rename.js';
 
 test('autoBookName follows LTM and core /getchatbook exactly', () => {
@@ -67,7 +67,7 @@ function fakeWorld({ failSet = new Set(), failRollback = new Set(), taken = [], 
     /** @type {import('../lib/rename.js').RenameIO} */
     const io = {
         async readLinks(file) {
-            if (files[file] === 'empty') throw Object.assign(new Error('empty'), { reason: 'missing' });
+            if (files[file] === 'empty') throw Object.assign(new Error('empty'), { reason: 'empty' });
             if (!files[file] || broken.includes(file)) throw Object.assign(new Error('http'), { reason: 'http' });
             return structuredClone(files[file]);
         },
@@ -207,4 +207,57 @@ test('renaming a branch renames its entry in the parent; an open parent is skipp
     const skipped = await run(openParent, { file: 'Branch #1', newName: 'Cairo - Detour' });
     assert.deepEqual(skipped.nav.skipped, [ROOT]);
     assert.ok(!openParent.calls.some((c) => c[0] === 'renameChildLink'));
+});
+
+test('a restored chat waiting for its own copy is neither counted nor moved', async () => {
+    const world = fakeWorld();
+    world.files['Cairo - Restored'] = { worldInfo: BOOK, mainChat: null, children: [], restoring: true };
+    const report = await run(world);
+    assert.equal(report.book.status, 'renamed');
+    assert.ok(!world.calls.some((c) => c[0] === 'setChatKeys' && c[1] === 'Cairo - Restored'));
+    const links = await world.io.readLinks(ROOT);
+    const { related } = await collectRelated(ROOT, Object.keys(world.files), world.io.readLinks);
+    assert.equal(describeRename(ROOT, links, related, () => true).sharing, 2);
+});
+
+test('a book that changed after it was copied is kept, and the chats stay on the copy', async () => {
+    const world = fakeWorld();
+    world.io.verifyCopy = async () => false;
+    const report = await run(world);
+    assert.equal(report.book.status, 'old-kept');
+    assert.ok(world.books.has(BOOK), 'the old book is not deleted');
+    assert.ok(!world.calls.some((c) => c[0] === 'deleteBook'));
+    assert.equal(world.calls.filter((c) => c[0] === 'setChatKeys').length, 3);
+});
+
+test('a managed book with another name still offers the rename', () => {
+    const links = { worldInfo: 'Chat_Book_Cairo_Old_2', mainChat: null, children: [] };
+    assert.equal(describeRename(ROOT, links, [], () => true).ownBook, false);
+    assert.equal(describeRename(ROOT, links, [], () => true, true).ownBook, true);
+});
+
+test('the file writer never writes a chat that was opened, and tells empty from unreadable', async () => {
+    const header = { chat_metadata: { world_info: BOOK, integrity: 'u' } };
+    let body = [header, { mes: 'hi' }];
+    let saves = 0;
+    let open = false;
+    const fetchImpl = async (url, init) => {
+        if (url === '/api/chats/get') return new Response(JSON.stringify(body));
+        saves++;
+        return new Response(JSON.stringify({ result: 'ok' }));
+    };
+    const writer = createChatFileWriter({
+        fetchImpl,
+        getRequestHeaders: () => ({}),
+        beforeSave: () => { if (open) throw Object.assign(new Error('open'), { reason: 'open' }); },
+    });
+    await writer.setHeaderKeys('Cairo.png', ROOT, { world_info: 'New' });
+    assert.equal(saves, 1);
+    open = true;
+    await assert.rejects(writer.setHeaderKeys('Cairo.png', ROOT, { world_info: 'Newer' }), { reason: 'open' });
+    assert.equal(saves, 1);
+    body = {};
+    await assert.rejects(writer.readLinks('Cairo.png', ROOT), { reason: 'unreadable' });
+    body = [];
+    await assert.rejects(writer.readLinks('Cairo.png', ROOT), { reason: 'empty' });
 });

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 import { autoBookName } from '../lib/books.js';
 import { applyHeaderChanges, SNAPSHOT_KEY } from '../lib/chatFileWriter.js';
-import { applyScan, chainOf, findByFile, isMemoryBook, ownerOf, setEntry, usersOf } from '../lib/registry.js';
+import { applyScan, chainOf, findByFile, isMemoryBook, isMemoryUse, ownerOf, setEntry, usersOf } from '../lib/registry.js';
 import { backupBookInfo, markBackupText, planRestoreBook } from '../lib/restore.js';
 import { hashBook, makeSnapshot, needsRefresh } from '../lib/snapshot.js';
 
@@ -33,7 +33,11 @@ test('links cache: scan, chain, lookups and owner', () => {
         { file: 'Cairo - Restored', links: { worldInfo: BOOK, mainChat: null, restoring: true } },
     ];
     assert.equal(applyScan(links, 'Cairo.png', chats, (b) => b === 'Renamed book'), true);
-    assert.deepEqual(Object.keys(links['Cairo.png']).sort(), ['Branch #1', 'Cairo - Memories', ROOT, 'Checkpoint #2'].sort());
+    assert.deepEqual(Object.keys(links['Cairo.png']).sort(), ['Branch #1', 'Cairo - Memories', 'Cairo - Shared', ROOT, 'Checkpoint #2'].sort(), 'every bound chat is recorded; a pending restore is not');
+    assert.equal(links['Cairo.png']['Cairo - Shared'].memory, false);
+    assert.equal(links['Cairo.png'][ROOT].memory, true);
+    assert.equal(isMemoryUse(links, 'Weyland'), false);
+    assert.equal(isMemoryUse(links, BOOK), true);
     assert.equal(links['Cairo.png'][ROOT].managed, true);
     assert.equal(links['Cairo.png']['Branch #1'].managed, false);
     assert.deepEqual(chainOf(links, 'Cairo.png', 'Checkpoint #2'), ['Branch #1', ROOT]);
@@ -45,7 +49,7 @@ test('links cache: scan, chain, lookups and owner', () => {
 
     assert.equal(setEntry(links, 'Cairo.png', 'Cairo - Memories', { book: 'Renamed book', parent: null, managed: true }), true);
     applyScan(links, 'Cairo.png', chats, () => false);
-    assert.equal(links['Cairo.png']['Cairo - Memories']?.managed, true, 'a managed book stays a memory book on rescan');
+    assert.equal(links['Cairo.png']['Cairo - Memories']?.memory, true, 'a managed book stays a memory book on rescan');
     assert.equal(setEntry(links, 'Cairo.png', ROOT, null), true);
     assert.equal(applyScan(links, 'Cairo.png', [], () => false), true);
     assert.equal(links['Cairo.png'], undefined);

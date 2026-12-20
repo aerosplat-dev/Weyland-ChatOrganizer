@@ -427,8 +427,10 @@ Default-named chats (`Name - YYYY-MM-DD@HHhMMmSSs`) show "Started Dec 12, 7:40 P
      3. only then delete the old book.
 
      Repointing works like this:
-     - **open chat:** set `world_info`, then `saveMetadata`;
-     - **closed chats:** fetch the file, change only `world_info` and the snapshot's name in the header, and save with the same integrity, unforced. Treat an integrity error as a failure for that chat.
+     - **open chat:** set `world_info`, then `saveMetadata`, then read the file back to confirm it saved (core's metadata save swallows failures);
+     - **closed chats:** fetch the file, change only `world_info` and the snapshot's name in the header, and save with the same integrity, unforced. Core's integrity value is a fixed id per chat, so it doesn't detect a concurrent edit: right before each write, check the chat hasn't been opened meanwhile, and fail that chat if it has.
+   - **Before deleting the old book,** check it still matches the copy. If memories reached it after the copy was taken, keep both books and say so.
+   - **Remember the move** (old name → new). A device that still had the chat open can write the old name back on its next save; opening that chat later follows the move instead of reporting the book missing.
    - **Mirror core's lorebook-rename bookkeeping:** `selected_world_info`, `world_info.charLore[].extraBooks`.
    - **Partial failure:** restore the old links where possible. If some chats can't be moved, keep both books and report which chat uses which. Never leave a chat pointing at a deleted book.
 3. **Move LTM's own leftovers** to the new chat id: `extension_settings['Weyland-LTM'].__chatState` and `__drafts`.
@@ -572,7 +574,7 @@ Full rules and measurements: memory `feedback_follow_user_theme`, and the mockup
 ## 15. Safety invariants (update `test/invariants.test.js`)
 
 The new features need three things the current scan forbids. Each relaxation is confined to one named module, with the scan allowing it there only:
-- **`chats/save`:** only a `chatFileWriter` module, for changes to a **closed** chat. It saves unforced, with the existing integrity value. It's allowed exactly two kinds of change:
+- **`chats/save`:** only a `chatFileWriter` module, for changes to a **closed** chat. It saves unforced, with the existing integrity value, and re-checks right before each write that the chat isn't open. It's allowed exactly two kinds of change:
   - named header keys: `world_info`, the snapshot, `main_chat`;
   - in a parent chat, the renamed entry in one message's `extra.branches[]` or `extra.bookmark_link` (§9 step 4).
 - **`chats/delete`:** only through core's own delete path, from the §12 "delete the chat and the book" option. Prefer calling core's function over the raw endpoint.
