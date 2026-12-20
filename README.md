@@ -45,11 +45,13 @@ A chat's memory book is the lorebook Long Term Memory writes into.
 - **If a chat's memory book is missing** when you open it, choose: restore it from the chat's
   copy, attach another book, or continue without one. Closing the dialog asks again next time.
 - **Deleting a chat** offers to delete its memory book too, whether you delete it here, in
-  Manage chat files or with `/delchat`. A book other chats still use is never deleted by default.
+  Manage chat files or with `/delchat`. The box starts ticked only for the chat's own,
+  automatically named book that no other chat uses.
 - **Deleting or renaming a memory book** in the World Info editor offers to delete its chat with
   it, or keeps its chats connected to the new name.
-- Books you attach by hand, such as shared world books, are never copied, renamed or offered for
-  deletion.
+- Renaming a chat renames only its own, automatically named book. A book you attach by hand is
+  never renamed with a chat, and never offered for deletion while it's selected globally or
+  attached to a character.
 
 ## Backups
 
@@ -90,7 +92,9 @@ Under **Extensions → Weyland Chat Organizer**:
 
 - Nothing is deleted without asking, and backups are never deleted.
 - Chat messages are never changed. A closed chat is changed only in its memory book link, its
-  book copy and its branch or checkpoint links, through SillyTavern's own integrity check.
+  book copy and its branch or checkpoint links, and never while it's open in this browser.
+  If it's open on another device, that device's next save can bring the old book name back; the
+  chat then follows the renamed book the next time it opens.
 - Chat headers contain Weyland's prompt variables. Only names, dates, the memory book and branch
   links and the book copy are ever read from them. Nothing else is shown, logged, cached or
   downloadable.

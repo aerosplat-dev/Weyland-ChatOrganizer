@@ -5,7 +5,7 @@ import { deleteGroupChatByName } from '/scripts/group-chats.js';
 import { openWelcomeScreen } from '/scripts/welcome-screen.js';
 import { deleteWorldInfo, selected_world_info, world_info, world_names } from '/scripts/world-info.js';
 
-import { autoBookName, hasLtmEntries } from './lib/books.js';
+import { autoBookName, hasLtmEntries, isOwnBookName } from './lib/books.js';
 import { greetingsOf } from './lib/cards.js';
 import { createChatFileWriter } from './lib/chatFileWriter.js';
 import { completeOpenRestore, holdRestoredChat, openChatBookState, openChatLinks, setOpenChatBook, setOpenChatSnapshot } from './lib/chatLinks.js';
@@ -672,9 +672,7 @@ async function renameCharacterChat(avatar, file) {
             if (progress) toastr.clear(progress);
         }
         const { related, unreadable } = scan;
-        const cached = getEntry(settings.links ?? {}, avatar, file);
-        const managed = Boolean(cached?.managed && cached.book === links.worldInfo);
-        const description = describeRename(file, links, related, (name) => world_names.includes(name), managed);
+        const description = describeRename(file, links, related, (name) => world_names.includes(name));
         const answer = await askRename(file, description);
         if (!answer) return;
         attempted = true;
@@ -761,7 +759,7 @@ async function deleteListedChat(chat) {
             const { users, unreadable } = await bookUsers(entry.book, [chat.key]);
             if (!unreadable.length) {
                 const others = users.filter((u) => u.avatar !== chat.key || u.file !== chat.file).map((u) => ({ avatar: u.avatar, file: u.file }));
-                offer = { book: entry.book, others, byDefault: !others.length && entry.book === autoBookName(chat.file) };
+                offer = { book: entry.book, others, byDefault: !others.length && isOwnBookName(chat.file, entry.book) };
             }
         }
     } catch { /* no book offer: the chat is still deletable */ }
@@ -998,7 +996,7 @@ async function reconcileOpenChat({ dialogs = true } = {}) {
             await context.updateWorldInfoList();
             if (!stillOn(open, book)) return;
             const entry = getEntry(links(), open.avatar, open.file);
-            const managed = Boolean(entry?.book === book && entry.managed) || book === autoBookName(open.file);
+            const managed = Boolean(entry?.book === book && entry.managed) || isOwnBookName(open.file, book);
             const chain = chainOf(links(), open.avatar, open.file, chatLinks.mainChat);
             const snapshotName = snapshot?.name ?? null;
             if (!world_names.includes(book)) {
@@ -1008,7 +1006,7 @@ async function reconcileOpenChat({ dialogs = true } = {}) {
                     await setOpenChatBook(getContext, moved); // a stale save brought back the old name
                     const movedData = await context.loadWorldInfo(moved);
                     if (movedData && stillOn(open, moved)) setOpenChatSnapshot(getContext, makeSnapshot(moved, movedData, Date.now()));
-                    setEntry(links(), open.avatar, open.file, { book: moved, parent: chatLinks.mainChat, managed: true });
+                    setEntry(links(), open.avatar, open.file, { book: moved, parent: chatLinks.mainChat, managed: isOwnBookName(open.file, moved) });
                     context.saveSettingsDebounced();
                     toastr.info(`${t('This chat\'s memory book was renamed; it now uses')} ${moved}.`, MODULE_NAME);
                     return;
@@ -1139,7 +1137,7 @@ async function missingBookDialog(open, book, snapshot) {
             await context.saveWorldInfo(book, structuredClone(snapshot.data), true);
             await context.updateWorldInfoList();
             if (!world_names.includes(book)) throw new Error('not saved');
-            setEntry(links(), open.avatar, open.file, { book, parent: openChatLinks(getContext).mainChat, managed: true, memory: true });
+            setEntry(links(), open.avatar, open.file, { book, parent: openChatLinks(getContext).mainChat, managed: isOwnBookName(open.file, book), memory: true });
             toastr.success(`${t('Memory book restored:')} ${book}`, MODULE_NAME);
         } else if (result === 3) {
             const chosen = await chooseBookDialog();
@@ -1148,7 +1146,8 @@ async function missingBookDialog(open, book, snapshot) {
             if (!stillOn(open, book)) return;
             setOpenChatSnapshot(getContext, makeSnapshot(chosen, data, Date.now()));
             await setOpenChatBook(getContext, chosen);
-            setEntry(links(), open.avatar, open.file, { book: chosen, parent: openChatLinks(getContext).mainChat, managed: true, memory: true });
+            // The player's own pick, maybe a shared world book: never managed, so never renamed with the chat.
+            setEntry(links(), open.avatar, open.file, { book: chosen, parent: openChatLinks(getContext).mainChat, managed: false, memory: true });
             toastr.success(`${t('Attached')} ${chosen}.`, MODULE_NAME);
         } else if (result === 4) {
             await setOpenChatBook(getContext, null);
@@ -1274,7 +1273,7 @@ async function offerBookDeletes() {
         const customInputs = entries.map((e) => ({
             id: e.id,
             type: 'checkbox',
-            defaultState: !e.users.length && e.chats.some((c) => autoBookName(c) === e.book),
+            defaultState: !e.users.length && e.chats.some((c) => isOwnBookName(c, e.book)),
             label: `${e.book} (${e.chats.join(', ')})${e.users.length ? ` · ${e.users.length} ${t(e.users.length === 1 ? 'other chat uses it and would lose it' : 'other chats use it and would lose it')}` : ''}`,
         }));
         const popup = new context.Popup(content, context.POPUP_TYPE.CONFIRM, '', { customInputs, okButton: t('Delete selected'), cancelButton: t('Keep them') });
@@ -1413,7 +1412,7 @@ async function editorRenameBook(book, button) {
         if (result.status === 'renamed' || result.status === 'old-kept') {
             if (result.status === 'renamed') recordMove(book, target);
             // A name other than the owning chat's automatic one makes the book unmanaged (design §12).
-            for (const user of users) setEntry(links(), user.avatar, user.file, { ...user.entry, book: target, managed: target === autoBookName(owner.file) });
+            for (const user of users) setEntry(links(), user.avatar, user.file, { ...user.entry, book: target, managed: isOwnBookName(owner.file, target) });
             context.saveSettingsDebounced();
             const index = world_names.indexOf(target);
             if (index >= 0) $('#world_editor_select').val(String(index)).trigger('change');
